@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { base44 } from '@base44/vite-plugin'
+import base44 from '@base44/vite-plugin'
 import { defineConfig } from 'vite'
 
 // GitHub Pages hosts this project at /shokd/. Base44 production remains at /.
