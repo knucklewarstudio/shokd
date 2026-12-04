@@ -34,6 +34,12 @@ jobs:
         env:
           GITHUB_PAGES: 'true'
 
+      - name: Lint source
+        run: npm run lint
+
+      - name: Type-check source
+        run: npm run typecheck
+
       - name: Prepare GitHub Pages SPA fallback
         run: cp dist/index.html dist/404.html
 
@@ -54,6 +60,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
