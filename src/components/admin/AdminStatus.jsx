@@ -34,6 +34,20 @@ export default function AdminStatus() {
     }
   }, []);
 
+  const checkPreview = useCallback(async (action = 'status') => {
+    setPreviewLoading(true);
+    setPreviewError('');
+    try {
+      const res = await db.functions.invoke('deployPreview', { action });
+      if (res.data?.error) throw new Error(res.data.error);
+      setPreview(res.data || null);
+    } catch (err) {
+      setPreviewError(err?.response?.data?.error || err?.message || 'Could not reach the preview deployment workflow');
+    } finally {
+      setPreviewLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     loadSiteConfig().then(() => {
@@ -48,20 +62,6 @@ export default function AdminStatus() {
       cancelled = true;
     };
   }, [check, checkPreview]);
-
-  const checkPreview = useCallback(async (action = 'status') => {
-    setPreviewLoading(true);
-    setPreviewError('');
-    try {
-      const res = await db.functions.invoke('deployPreview', { action });
-      if (res.data?.error) throw new Error(res.data.error);
-      setPreview(res.data || null);
-    } catch (err) {
-      setPreviewError(err?.response?.data?.error || err?.message || 'Could not reach the preview deployment workflow');
-    } finally {
-      setPreviewLoading(false);
-    }
-  }, []);
 
   async function saveRepo(event) {
     event.preventDefault();
