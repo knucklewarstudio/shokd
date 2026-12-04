@@ -2,7 +2,7 @@ const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { Loader2, RefreshCw } from 'lucide-react';
+import { ExternalLink, Loader2, RefreshCw, Rocket } from 'lucide-react';
 import { getSetting, loadSiteConfig, saveSetting } from '@/game/siteConfig';
 import StatusRow from './StatusRow';
 
@@ -15,6 +15,9 @@ export default function AdminStatus() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [preview, setPreview] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState('');
 
   const check = useCallback(async (target) => {
     setLoading(true);
@@ -31,6 +34,20 @@ export default function AdminStatus() {
     }
   }, []);
 
+  const checkPreview = useCallback(async (action = 'status') => {
+    setPreviewLoading(true);
+    setPreviewError('');
+    try {
+      const res = await db.functions.invoke('deployPreview', { action });
+      if (res.data?.error) throw new Error(res.data.error);
+      setPreview(res.data || null);
+    } catch (err) {
+      setPreviewError(err?.response?.data?.error || err?.message || 'Could not reach the preview deployment workflow');
+    } finally {
+      setPreviewLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     loadSiteConfig().then(() => {
@@ -39,11 +56,12 @@ export default function AdminStatus() {
       setRepo(stored);
       setDraft(stored);
       check(stored);
+      checkPreview('status');
     });
     return () => {
       cancelled = true;
     };
-  }, [check]);
+  }, [check, checkPreview]);
 
   async function saveRepo(event) {
     event.preventDefault();
@@ -153,6 +171,71 @@ export default function AdminStatus() {
 
         <p className="mt-3 font-mono text-[8.5px] uppercase tracking-[0.16em] text-muted-foreground/60">
           {checkedAt ? `Checked at ${checkedAt}` : 'Reading connections'}
+        </p>
+      </div>
+
+      <div className={CARD}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-primary/80">Preview environment</p>
+            <h2 className="mt-1.5 font-display text-lg font-medium tracking-tight">GitHub Pages</h2>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
+              Build and publish the repository's current main branch without changing the live Base44 deployment.
+            </p>
+          </div>
+          <a
+            href="https://knucklewarstudio.github.io/shokd/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+          >
+            Open preview <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => checkPreview('dispatch')}
+            disabled={previewLoading}
+            className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 px-3.5 py-2 font-mono text-[9px] uppercase tracking-[0.18em] text-primary transition-colors hover:bg-primary/10 disabled:opacity-40"
+          >
+            {previewLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Rocket className="h-3 w-3" />}
+            Deploy preview
+          </button>
+          <button
+            type="button"
+            onClick={() => checkPreview('status')}
+            disabled={previewLoading}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
+          >
+            <RefreshCw className="h-3 w-3" /> Refresh status
+          </button>
+        </div>
+
+        {preview?.workflow && (
+          <div className="mt-3 rounded-xl border border-border/70 bg-background/50 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">Latest deployment</span>
+              <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-foreground">
+                {preview.workflow.status}{preview.workflow.conclusion ? ` · ${preview.workflow.conclusion}` : ''}
+              </span>
+            </div>
+            {preview.workflow.html_url && (
+              <a href={preview.workflow.html_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-primary hover:underline">
+                View GitHub Actions run <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </div>
+        )}
+        {preview?.message && <p className="mt-2 text-[11px] text-muted-foreground">{preview.message}</p>}
+        {previewError && (
+          <p className="mt-2 rounded-lg border border-destructive/40 bg-destructive/10 px-2.5 py-2 font-mono text-[9px] uppercase tracking-[0.12em] text-destructive">
+            {previewError}
+          </p>
+        )}
+        <p className="mt-3 break-all font-mono text-[8.5px] uppercase tracking-[0.12em] text-muted-foreground/60">
+          https://knucklewarstudio.github.io/shokd/
         </p>
       </div>
     </div>
