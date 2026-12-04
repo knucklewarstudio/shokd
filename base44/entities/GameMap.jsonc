@@ -1,0 +1,57 @@
+{
+  "name": "GameMap",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "blurb": {
+      "type": "string"
+    },
+    "size": {
+      "type": "number",
+      "default": 9
+    },
+    "rows": {
+      "type": "number"
+    },
+    "cols": {
+      "type": "number"
+    },
+    "spawns": {
+      "type": "string"
+    },
+    "nodes": {
+      "type": "string"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "key",
+    "name"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

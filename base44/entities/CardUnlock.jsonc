@@ -1,0 +1,38 @@
+{
+  "name": "CardUnlock",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string"
+    },
+    "card_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_email",
+    "card_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

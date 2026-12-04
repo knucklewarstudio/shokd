@@ -1,0 +1,72 @@
+{
+  "name": "CardInfo",
+  "type": "object",
+  "properties": {
+    "card_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "cost": {
+      "type": "number",
+      "default": 0
+    },
+    "amp": {
+      "type": "number"
+    },
+    "cap": {
+      "type": "number"
+    },
+    "bonus": {
+      "type": "number"
+    },
+    "props": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "text": {
+      "type": "string"
+    },
+    "set": {
+      "type": "string",
+      "default": "core"
+    },
+    "effect": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number"
+    },
+    "short": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "card_id",
+    "name"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,247 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 16% 4%;
+    --foreground: 60 10% 95%;
+    --card: 210 14% 6.5%;
+    --card-foreground: 60 10% 95%;
+    --popover: 210 14% 7%;
+    --popover-foreground: 60 10% 95%;
+    --primary: 74 96% 60%;
+    --primary-foreground: 200 24% 7%;
+    --secondary: 210 12% 13%;
+    --secondary-foreground: 60 10% 92%;
+    --muted: 210 12% 12%;
+    --muted-foreground: 200 8% 58%;
+    --accent: 186 92% 55%;
+    --accent-foreground: 200 24% 7%;
+    --destructive: 352 88% 62%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 210 12% 15%;
+    --input: 210 12% 18%;
+    --ring: 74 96% 60%;
+    --chart-1: 74 96% 60%;
+    --chart-2: 186 92% 55%;
+    --chart-3: 352 88% 62%;
+    --chart-4: 42 96% 62%;
+    --chart-5: 268 80% 70%;
+    --radius: 0.75rem;
+    --player: 74 96% 60%;
+    --opponent: 352 88% 62%;
+    --mate: 212 92% 64%;
+    --hazard: 30 94% 58%;
+    --font-heading: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sidebar-background: 210 14% 6%;
+    --sidebar-foreground: 60 10% 92%;
+    --sidebar-primary: 74 96% 60%;
+    --sidebar-primary-foreground: 200 24% 7%;
+    --sidebar-accent: 210 12% 13%;
+    --sidebar-accent-foreground: 60 10% 92%;
+    --sidebar-border: 210 12% 15%;
+    --sidebar-ring: 74 96% 60%;
+  }
+
+  .dark {
+    --background: 210 16% 4%;
+    --foreground: 60 10% 95%;
+    --card: 210 14% 6.5%;
+    --card-foreground: 60 10% 95%;
+    --popover: 210 14% 7%;
+    --popover-foreground: 60 10% 95%;
+    --primary: 74 96% 60%;
+    --primary-foreground: 200 24% 7%;
+    --secondary: 210 12% 13%;
+    --secondary-foreground: 60 10% 92%;
+    --muted: 210 12% 12%;
+    --muted-foreground: 200 8% 58%;
+    --accent: 186 92% 55%;
+    --accent-foreground: 200 24% 7%;
+    --destructive: 352 88% 62%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 210 12% 15%;
+    --input: 210 12% 18%;
+    --ring: 74 96% 60%;
+    --player: 74 96% 60%;
+    --opponent: 352 88% 62%;
+    --mate: 212 92% 64%;
+    --hazard: 30 94% 58%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.3);
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    height: 6px;
+    width: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 999px;
+  }
+}
+
+/* ---- Native shell (Android WebView) ---------------------------------- */
+
+:root {
+  --tabbar-h: 56px;
+}
+
+@layer base {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
+  body {
+    font-size: 14px;
+  }
+
+  button,
+  a,
+  [role='button'],
+  nav,
+  .chip {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Chat bodies, rules and card text stay selectable. */
+  .selectable,
+  .selectable * {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+}
+
+@layer utilities {
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .pb-tabbar {
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  }
+
+  .bottom-above-tabs {
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  }
+
+  .scroll-contain {
+    overscroll-behavior-y: contain;
+  }
+
+  @media (min-width: 768px) {
+    .pb-tabbar {
+      padding-bottom: 0;
+    }
+
+    .bottom-above-tabs {
+      bottom: 0;
+    }
+  }
+}
+
+/* ---- Holiday event ---------------------------------------------------- */
+
+html.holiday {
+  --primary: 352 84% 58%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 146 62% 46%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 352 84% 58%;
+  --chart-1: 352 84% 58%;
+  --chart-2: 146 62% 46%;
+}
+
+@keyframes holiday-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: translate3d(var(--drift, 4vw), 108vh, 0);
+    opacity: 0;
+  }
+}
+
+.holiday-snow span {
+  position: absolute;
+  top: 0;
+  border-radius: 999px;
+  background: hsl(0 0% 100% / 0.85);
+  animation-name: holiday-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-snow {
+    display: none;
+  }
+}
+
+/* Every tap target reaches 44x44 without changing the visual density. */
+@media (pointer: coarse) {
+  /* Grid nodes keep their exact cell size so neighbours never steal a tap. */
+  button:not(:disabled):not([data-node]),
+  a,
+  [role='button'] {
+    position: relative;
+  }
+
+  button:not(:disabled):not([data-node])::after,
+  a::after,
+  [role='button']::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+    border-radius: inherit;
+  }
+}

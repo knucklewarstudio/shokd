@@ -1,0 +1,217 @@
+/* ---- Broadcast panels and type for the player pages ------------------ */
+
+.bcp-page {
+  background:
+    radial-gradient(ellipse at 50% -8%, #b7ff2e12, transparent 58%),
+    #08090c;
+  color: #f5f7fa;
+}
+
+/* Panels: dark plate, thin steel border, lime edge, no rounding. */
+.bcp-panel {
+  background: #12151c;
+  border: 1px solid #2a3040;
+  border-left: 6px solid #b7ff2e;
+  border-radius: 0;
+  box-shadow: 0 30px 70px -40px #000;
+}
+
+.bcp-panel-s {
+  border-left-width: 3px;
+}
+
+/* Field surfaces sit square inside the plates. */
+.bcp-page input,
+.bcp-page textarea,
+.bcp-page select {
+  border-radius: 0;
+}
+
+.bcp-panel-n {
+  border-left-color: #2a3040;
+}
+
+.bcp-panel-m {
+  border-left-color: #ff3da6;
+}
+
+/* Card tiles keep their own accent border, so they take the plate only. */
+.bcp-card {
+  background: #12151c;
+  border-radius: 0;
+  box-shadow: 0 20px 50px -40px #000;
+}
+
+.bcp-tag {
+  display: inline-block;
+  background: #b7ff2e;
+  color: #08090c;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 7px 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  transform: skewX(-10deg);
+}
+
+.bcp-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(26px, 2.6vw, 40px);
+  line-height: 0.98;
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  color: #f5f7fa;
+}
+
+.bcp-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  color: #8a92a4;
+}
+
+.bcp-num {
+  font-family: var(--font-display);
+  color: #b7ff2e;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chips: square tags for filters, nav and secondary actions. */
+.bcp-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #2a3040;
+  background: #12151c;
+  color: #aab1c0;
+  border-radius: 0;
+  padding: 8px 14px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.bcp-chip:hover {
+  border-color: #b7ff2e;
+  color: #f5f7fa;
+}
+
+.bcp-chip-on,
+.bcp-chip-on:hover {
+  border-color: #b7ff2e;
+  background: #b7ff2e1a;
+  color: #b7ff2e;
+}
+
+.bcp-chip-bad {
+  border-color: #ff3da6;
+  color: #ff3da6;
+}
+
+.bcp-chip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.bcp-tile {
+  background: #0c0f15;
+  border: 1px solid #2a3040;
+  border-radius: 0;
+}
+
+/* Buttons: skewed lime plates, as on the home page. */
+.bcp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #b7ff2e;
+  border: 1px solid #b7ff2e;
+  color: #08090c;
+  border-radius: 0;
+  padding: 12px 20px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  transform: skewX(-8deg);
+  cursor: pointer;
+  transition: filter 0.2s, box-shadow 0.2s, background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.bcp-btn:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 0 22px #b7ff2e66;
+}
+
+.bcp-btn:active {
+  filter: brightness(0.9);
+}
+
+.bcp-btn-s {
+  padding: 8px 14px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+/* Compact W/L style badges for head-to-head rows. */
+.bcp-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #2a3040;
+  background: #0c0f15;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+}
+
+.bcp-badge-on {
+  border-color: #b7ff2e;
+  color: #b7ff2e;
+}
+
+.bcp-badge-bad {
+  border-color: #ff3da6;
+  color: #ff3da6;
+}
+
+.bcp-btn-ghost {
+  background: #12151c;
+  border-color: #3a4152;
+  color: #f5f7fa;
+}
+
+.bcp-btn-ghost:hover {
+  border-color: #b7ff2e;
+  box-shadow: none;
+}
+
+.bcp-btn:disabled {
+  opacity: 0.4;
+  filter: none;
+  box-shadow: none;
+  cursor: default;
+}
+
+@media (max-width: 767px) {
+  .bcp-btn {
+    padding: 12px 16px;
+  }
+
+  .bcp-chip {
+    padding: 8px 11px;
+    letter-spacing: 0.14em;
+  }
+}
