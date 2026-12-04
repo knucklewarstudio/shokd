@@ -1,0 +1,25 @@
+{
+  "name": "Tournament",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "mode": { "type": "string", "enum": ["classic", "control", "teams", "assassins", "ffa"], "default": "classic" },
+    "format": { "type": "string", "enum": ["single_elimination", "double_elimination", "swiss", "round_robin", "group_points"], "default": "single_elimination" },
+    "group_count": { "type": "number", "default": 4 },
+    "advance_per_group": { "type": "number", "default": 2 },
+    "points_per_kill": { "type": "number", "default": 1 },
+    "placement_points": { "type": "string", "default": "{\"1\":10,\"2\":7,\"3\":5,\"4\":3,\"5\":2,\"6\":1}" },
+    "status": { "type": "string", "enum": ["draft", "open", "live", "finished"], "default": "draft" },
+    "starts_at": { "type": "string" },
+    "seats": { "type": "number", "default": 8 },
+    "prize_credits": { "type": "number", "default": 0 },
+    "notes": { "type": "string" }
+  },
+  "required": ["name"],
+  "rls": {
+    "read": {},
+    "create": { "user_condition": { "role": "admin" } },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}

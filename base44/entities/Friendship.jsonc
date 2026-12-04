@@ -1,0 +1,19 @@
+{
+  "name": "Friendship",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string"
+    },
+    "friend_email": {
+      "type": "string"
+    },
+    "friend_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_email",
+    "friend_email"
+  ]
+}

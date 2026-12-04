@@ -1,0 +1,54 @@
+{
+  "name": "CardProperty",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string"
+    },
+    "behaviour": {
+      "type": "string",
+      "default": "none"
+    },
+    "trigger": {
+      "type": "string"
+    },
+    "effect": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number",
+      "default": 1
+    },
+    "target": {
+      "type": "string"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

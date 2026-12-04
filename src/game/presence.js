@@ -1,0 +1,43 @@
+const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+
+
+/** A player counts as online for two minutes after their last heartbeat. */
+export const ONLINE_WINDOW_MS = 2 * 60 * 1000;
+
+export const isOnline = (presence) => {
+  if (!presence?.last_seen) return false;
+  const seen = new Date(presence.last_seen).getTime();
+  return Number.isFinite(seen) && Date.now() - seen < ONLINE_WINDOW_MS;
+};
+
+/** Refresh the signed-in player's heartbeat row, returning its id. */
+export async function touchPresence(user, recordId) {
+  if (!user?.email) return null;
+  const patch = {
+    last_seen: new Date().toISOString(),
+    display_name: user.full_name || user.email.split('@')[0],
+  };
+  if (recordId) {
+    await db.entities.PlayerPresence.update(recordId, patch);
+    return recordId;
+  }
+  const page = await db.entities.PlayerPresence.filter({ user_email: user.email }, { limit: 1 });
+  const existing = page.items?.[0];
+  if (existing) {
+    await db.entities.PlayerPresence.update(existing.id, patch);
+    return existing.id;
+  }
+  const created = await db.entities.PlayerPresence.create({ ...patch, user_email: user.email });
+  return created.id;
+}
+
+/** Presence rows for a set of emails, keyed by email. */
+export async function loadPresence(emails = []) {
+  if (!emails.length) return {};
+  const page = await db.entities.PlayerPresence.filter({ user_email: { $in: emails } }, { limit: 200 });
+  const map = {};
+  (page.items || []).forEach((row) => {
+    map[row.user_email] = row;
+  });
+  return map;
+}

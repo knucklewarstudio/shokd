@@ -1,0 +1,165 @@
+{
+  "name": "Match",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "waiting",
+        "starting",
+        "active",
+        "finished"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "gray"
+      ],
+      "default": "waiting"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "duel",
+        "teams",
+        "assassins",
+        "ffa"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "red",
+        "green"
+      ],
+      "default": "duel"
+    },
+    "variant": {
+      "type": "string",
+      "enum": [
+        "classic",
+        "control",
+        "teams",
+        "assassins",
+        "ffa"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple",
+        "red",
+        "green"
+      ],
+      "default": "classic"
+    },
+    "players": {
+      "type": "number",
+      "default": 2
+    },
+    "scenario": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "blitz",
+        "fortress",
+        "overload"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "red"
+      ],
+      "default": "standard"
+    },
+    "map": {
+      "type": "string",
+      "default": "open"
+    },
+    "seat_colors": {
+      "type": "string"
+    },
+    "host_email": {
+      "type": "string"
+    },
+    "host_ready": { "type": "boolean", "default": false },
+    "host_name": {
+      "type": "string"
+    },
+    "host_deck": {
+      "type": "string"
+    },
+    "guest_email": {
+      "type": "string"
+    },
+    "guest_ready": { "type": "boolean", "default": false },
+    "guest_name": {
+      "type": "string"
+    },
+    "guest_deck": {
+      "type": "string"
+    },
+    "ally_email": {
+      "type": "string"
+    },
+    "ally_ready": { "type": "boolean", "default": false },
+    "ally_name": {
+      "type": "string"
+    },
+    "ally_deck": {
+      "type": "string"
+    },
+    "foe_email": {
+      "type": "string"
+    },
+    "foe_ready": { "type": "boolean", "default": false },
+    "foe_name": {
+      "type": "string"
+    },
+    "foe_deck": {
+      "type": "string"
+    },
+    "p5_email": {
+      "type": "string"
+    },
+    "p5_ready": { "type": "boolean", "default": false },
+    "p5_name": {
+      "type": "string"
+    },
+    "p5_deck": {
+      "type": "string"
+    },
+    "p6_email": {
+      "type": "string"
+    },
+    "p6_ready": { "type": "boolean", "default": false },
+    "p6_name": {
+      "type": "string"
+    },
+    "p6_deck": {
+      "type": "string"
+    },
+    "spectators": {
+      "type": "string"
+    },
+    "winner_email": {
+      "type": "string"
+    },
+    "turn_number": {
+      "type": "number",
+      "default": 1
+    },
+    "game_state": {
+      "type": "string"
+    },
+    "tournament_id": { "type": "string" },
+    "tournament_result_recorded": { "type": "boolean", "default": false }
+  },
+  "required": [
+    "code",
+    "status"
+  ]
+}

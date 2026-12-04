@@ -1,0 +1,99 @@
+{
+  "name": "MatchResult",
+  "type": "object",
+  "properties": {
+    "player_email": {
+      "type": "string"
+    },
+    "player_name": {
+      "type": "string"
+    },
+    "opponent_email": {
+      "type": "string"
+    },
+    "opponent_name": {
+      "type": "string"
+    },
+    "teammate_emails": {
+      "type": "string"
+    },
+    "won": {
+      "type": "boolean",
+      "default": false
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "solo",
+        "local",
+        "online"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "purple"
+      ],
+      "default": "solo"
+    },
+    "variant": {
+      "type": "string",
+      "enum": [
+        "classic",
+        "control",
+        "teams",
+        "assassins",
+        "ffa"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple",
+        "red",
+        "green"
+      ],
+      "default": "classic"
+    },
+    "scenario": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "blitz",
+        "fortress",
+        "overload"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "red"
+      ],
+      "default": "standard"
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": [
+        "easy",
+        "normal",
+        "hard"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red"
+      ],
+      "default": "normal"
+    },
+    "turns": {
+      "type": "number",
+      "default": 0
+    },
+    "units_destroyed": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "player_email",
+    "won"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "AchievementClaim",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string"
+    },
+    "achievement_id": {
+      "type": "string"
+    },
+    "card_set": {
+      "type": "string",
+      "default": "core"
+    },
+    "crate_opened": {
+      "type": "boolean",
+      "default": false
+    },
+    "card_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_email",
+    "achievement_id"
+  ]
+}
