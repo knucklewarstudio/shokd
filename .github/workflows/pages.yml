@@ -33,11 +33,12 @@ jobs:
         run: npm run build
         env:
           GITHUB_PAGES: 'true'
+          VITE_BASE44_APP_ID: '6b04f369028ba01e337d2ab5'
 
       - name: Lint source
         run: npm run lint
 
-      - name: Type-check source
+      - name: Validate JavaScript and JSX project configuration
         run: npm run typecheck
 
       - name: Prepare GitHub Pages SPA fallback
