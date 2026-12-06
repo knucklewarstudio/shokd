@@ -181,11 +181,28 @@ begin
     end if;
 
     v_kills_raw := v_stats->'kills'->>v_side;
-    if v_kills_raw ~ '^-?[0-9]+([.][0-9]+)?
+    if v_kills_raw ~ '^-?[0-9]+([.][0-9]+)?$' then
+      v_numeric := v_kills_raw::numeric;
+      if v_numeric between 0 and 2147483647 then
+        v_kills := floor(v_numeric)::integer;
+      else
+        v_kills := 0;
+      end if;
+    else
+      v_kills := 0;
+    end if;
 
     v_placement_raw := v_stats->'placement'->>v_side;
-    if v_placement_raw ~ '^-?[0-9]+([.][0-9]+)?
-      v_placement := floor(v_placement_raw::numeric)::integer;
+    if v_placement_raw ~ '^-?[0-9]+([.][0-9]+)?$' then
+      v_numeric := floor(v_placement_raw::numeric);
+      if v_numeric >= 1 and v_numeric <= 2147483647 then
+        v_placement := v_numeric::integer;
+      elsif v_numeric < 0 then
+        v_placement := 1;
+      else
+        v_placement := case when v_side = v_winner_side
+          then 1 else jsonb_array_length(v_participants) end;
+      end if;
     else
       v_placement := case when v_side = v_winner_side
         then 1 else jsonb_array_length(v_participants) end;
