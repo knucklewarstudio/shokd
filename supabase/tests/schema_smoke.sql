@@ -35,4 +35,13 @@ begin
   if not has_function_privilege('service_role', 'public.admin_adjust_credits(uuid,integer)', 'EXECUTE') then
     raise exception 'service_role must execute admin_adjust_credits';
   end if;
+  if has_function_privilege('anon', 'public.record_tournament_result(text,text)', 'EXECUTE') then
+    raise exception 'anon must not execute record_tournament_result';
+  end if;
+  if has_function_privilege('authenticated', 'public.record_tournament_result(text,text)', 'EXECUTE') then
+    raise exception 'authenticated must not execute record_tournament_result directly';
+  end if;
+  if not has_function_privilege('service_role', 'public.record_tournament_result(text,text)', 'EXECUTE') then
+    raise exception 'service_role must execute record_tournament_result';
+  end if;
 end $$;
