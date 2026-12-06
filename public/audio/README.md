@@ -1,13 +1,26 @@
-# Shokd soundtrack assets
+# Shokd audio assets
 
-Place the two optimized MP3 files in this directory:
+All recovered audio assets live directly in this directory and are referenced by the app through `import.meta.env.BASE_URL`, so the same paths work on GitHub Pages and Base44.
 
-- `shokd-lobby.mp3` — main menu, match setup, and online lobby
-- `shokd-in-game.mp3` — active matches
+## Music
 
-The application references these exact public URLs:
+- `Shokd Lobby.wav` — main menu and lobby music
+- `Shokd in game .wav` — active-match music
 
-- `/audio/shokd-lobby.mp3`
-- `/audio/shokd-in-game.mp3`
+The tournament music slot currently falls back to the lobby track because no separate tournament master is present.
 
-Keep the original WAV masters outside the web bundle. The app's music control remembers the player's on/off preference and switches tracks when entering or leaving a match.
+## Sound effects
+
+- `Attack.wav`
+- `Defeat.wav`
+- `ETB.wav`
+- `Error.wav`
+- `Movement .wav`
+- `Overloaded .wav`
+- `Supercharge .wav`
+- `Turn end.wav`
+- `Turn start.wav`
+- `UI click.wav`
+- `Victory .wav`
+
+Some original filenames contain a trailing space before `.wav`. Keep those filenames unchanged unless the code references are updated at the same time.

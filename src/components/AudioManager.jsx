@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { toggleMusic, useAudioSettings } from '@/game/audioSettings';
 
+const AUDIO_BASE = `${import.meta.env.BASE_URL}audio/`;
+const audioFile = (filename) => `${AUDIO_BASE}${encodeURIComponent(filename)}`;
+
 const TRACKS = {
-  lobby: '/audio/shokd-lobby.mp3',
-  game: '/audio/shokd-in-game.mp3',
-  tournament: '/audio/tournament.mp3',
+  lobby: audioFile('Shokd Lobby.wav'),
+  game: audioFile('Shokd in game .wav'),
+  // No separate tournament master has been uploaded yet; use the lobby track.
+  tournament: audioFile('Shokd Lobby.wav'),
 };
 
 export default function AudioManager({ track = 'lobby' }) {
