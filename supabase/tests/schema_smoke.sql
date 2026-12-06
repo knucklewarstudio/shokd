@@ -35,4 +35,4 @@ begin
   if not has_function_privilege('service_role', 'public.admin_adjust_credits(uuid,integer)', 'EXECUTE') then
     raise exception 'service_role must execute admin_adjust_credits';
   end if;
-end $;
+end $$;
