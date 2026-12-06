@@ -1,1 +1,13 @@
-export const db = { auth: { isAuthenticated: async ()=>false, me: async ()=>null }, entities: new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } }; export const base44=db; export default db;
+import { createClient } from '@base44/sdk';
+import { appParams } from '@/lib/app-params';
+
+// The GitHub Pages preview is an external frontend, so it must initialize
+// the real Base44 SDK rather than relying on Base44's injected app runtime.
+const clientOptions = {
+  appId: appParams.appId,
+  ...(appParams.token ? { token: appParams.token } : {}),
+};
+
+export const db = createClient(clientOptions);
+export const base44 = db;
+export default db;
