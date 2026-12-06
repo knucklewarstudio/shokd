@@ -312,9 +312,10 @@ using (public.is_admin()) with check (public.is_admin());
 create policy "decks_owner_access" on public.decks for all to authenticated
 using (lower(owner_email) = public.current_user_email() or public.is_admin())
 with check (lower(owner_email) = public.current_user_email() or public.is_admin());
-create policy "discord_links_owner_access" on public.discord_links for all to authenticated
-using (lower(user_email) = public.current_user_email() or public.is_admin())
-with check (lower(user_email) = public.current_user_email() or public.is_admin());
+create policy "discord_links_owner_read" on public.discord_links for select to authenticated
+using (lower(user_email) = public.current_user_email() or public.is_admin());
+create policy "discord_links_admin_write" on public.discord_links for all to authenticated
+using (public.is_admin()) with check (public.is_admin());
 create policy "friendships_owner_access" on public.friendships for all to authenticated
 using (lower(user_email) = public.current_user_email() or public.is_admin())
 with check (lower(user_email) = public.current_user_email() or public.is_admin());
@@ -331,21 +332,25 @@ using (lower(user_email) = public.current_user_email());
 -- Lobby invitations are visible only to their sender, recipient, or an administrator.
 create policy "lobby_invites_parties_read" on public.lobby_invites for select to authenticated
 using (lower(from_email) = public.current_user_email() or lower(to_email) = public.current_user_email() or public.is_admin());
+revoke insert on public.lobby_invites from authenticated;
+grant insert (from_email, from_name, to_email, match_id, match_code) on public.lobby_invites to authenticated;
 create policy "lobby_invites_sender_create" on public.lobby_invites for insert to authenticated
-with check (lower(from_email) = public.current_user_email());
-create policy "lobby_invites_parties_update" on public.lobby_invites for update to authenticated
-using (lower(from_email) = public.current_user_email() or lower(to_email) = public.current_user_email() or public.is_admin())
-with check (lower(from_email) = public.current_user_email() or lower(to_email) = public.current_user_email() or public.is_admin());
-create policy "lobby_invites_parties_delete" on public.lobby_invites for delete to authenticated
-using (lower(from_email) = public.current_user_email() or lower(to_email) = public.current_user_email() or public.is_admin());
+with check (lower(from_email) = public.current_user_email() and status = 'pending');
+create policy "lobby_invites_admin_write" on public.lobby_invites for all to authenticated
+using (public.is_admin()) with check (public.is_admin());
+-- Accept/decline/cancel transitions will be handled by a validated Edge Function.
 
 -- Match state and results are server-authoritative. Clients can create a lobby,
 -- read matches they participate in, and read/append match chat. Edge Functions
 -- will own seat changes, turns, results, credits, and tournament progression.
 create policy "matches_participant_read" on public.matches for select to authenticated
 using (public.can_access_match(id));
+revoke insert on public.matches from authenticated;
+grant insert (code, mode, variant, players, scenario, map, host_email, host_name, host_deck)
+on public.matches to authenticated;
 create policy "matches_host_create" on public.matches for insert to authenticated
-with check (lower(host_email) = public.current_user_email());
+with check (lower(host_email) = public.current_user_email() and status = 'waiting'
+  and host_ready = false and winner_email is null and tournament_result_recorded = false);
 create policy "matches_admin_mutate" on public.matches for update to authenticated
 using (public.is_admin()) with check (public.is_admin());
 create policy "matches_admin_delete" on public.matches for delete to authenticated using (public.is_admin());
@@ -364,8 +369,11 @@ using (public.is_admin()) with check (public.is_admin());
 -- Tournament entrants can view their own entry and register themselves. Scoring is server/admin controlled.
 create policy "tournament_entries_owner_read" on public.tournament_entries for select to authenticated
 using (lower(user_email) = public.current_user_email() or public.is_admin());
+revoke insert on public.tournament_entries from authenticated;
+grant insert (tournament_id, user_email, display_name) on public.tournament_entries to authenticated;
 create policy "tournament_entries_self_register" on public.tournament_entries for insert to authenticated
-with check (lower(user_email) = public.current_user_email());
+with check (lower(user_email) = public.current_user_email()
+  and exists (select 1 from public.tournaments t where t.id = tournament_id and t.status = 'open'));
 create policy "tournament_entries_admin_update" on public.tournament_entries for update to authenticated
 using (public.is_admin()) with check (public.is_admin());
 create policy "tournament_entries_owner_delete" on public.tournament_entries for delete to authenticated
