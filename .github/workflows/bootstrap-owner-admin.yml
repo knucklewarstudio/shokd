@@ -1,0 +1,72 @@
+name: Bootstrap Shokd owner admin
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  promote-owner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Promote the verified owner account
+        env:
+          SHOKD_API_KEY: ${{ secrets.SHOKD_API_KEY }}
+        run: |
+          node <<'NODE'
+          const API = 'https://shokd.base44.app/api';
+          const OWNER_EMAIL = 'wesleyofthedude@outlook.com';
+
+          if (!process.env.SHOKD_API_KEY) {
+            throw new Error('Missing repository Actions secret: SHOKD_API_KEY');
+          }
+
+          const headers = {
+            'api_key': process.env.SHOKD_API_KEY,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          };
+
+          async function request(url, options = {}) {
+            const response = await fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+            const text = await response.text();
+            let data;
+            try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+            if (!response.ok) {
+              throw new Error(`Shokd API request failed (${response.status}): ${typeof data === 'string' ? data : JSON.stringify(data)}`);
+            }
+            return data;
+          }
+
+          const query = encodeURIComponent(JSON.stringify({ email: OWNER_EMAIL }));
+          const matches = await request(`${API}/entities/User?q=${query}&limit=2`);
+
+          if (!Array.isArray(matches)) {
+            throw new Error('Unexpected User lookup response; refusing to modify any account.');
+          }
+          if (matches.length !== 1) {
+            throw new Error(`Expected exactly one account for the configured owner email; found ${matches.length}. No changes made.`);
+          }
+
+          const user = matches[0];
+          if (!user.id) {
+            throw new Error('Matched User record has no id; refusing to update it.');
+          }
+
+          if (user.role === 'admin') {
+            console.log('Owner account is already an administrator. No change needed.');
+            process.exit(0);
+          }
+
+          const updated = await request(`${API}/entities/User/${encodeURIComponent(user.id)}`, {
+            method: 'PUT',
+            body: JSON.stringify({ ...user, role: 'admin' })
+          });
+
+          if (!updated || updated.role !== 'admin') {
+            throw new Error('Update request returned without confirming role=admin. Verify the account in Shokd before retrying.');
+          }
+
+          console.log('Owner account role successfully updated to admin.');
+          NODE
