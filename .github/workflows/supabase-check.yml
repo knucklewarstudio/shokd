@@ -26,7 +26,7 @@ jobs:
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: v3.5.0
 
       - name: Start local Supabase
         run: supabase start -x studio,imgproxy
@@ -42,4 +42,9 @@ jobs:
 
       - name: Stop local Supabase
         if: always()
-        run: supabase stop
+        run: |
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop
+          else
+            echo "Supabase CLI was not installed; no local stack cleanup is needed."
+          fi
