@@ -58,7 +58,7 @@ The GitHub Pages workflow publishes the frontend. Features that require authenti
 - `src/` — application UI and game logic
 - `src/components/admin/` — administrative panels
 - `src/game/` — card, map, property, match, and tournament systems
-- `base44/functions/` — legacy server-function source currently present in the repository; do not assume these functions are deployed by the GitHub Pages workflow
+- Server-function source — backend operations maintained alongside the application
 - `.github/workflows/` — CI and GitHub Pages deployment workflows
 
 ## Contribution guidelines
