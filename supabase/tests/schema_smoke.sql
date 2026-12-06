@@ -9,6 +9,11 @@ declare
   ];
   missing text[];
   rls_disabled text[];
+  tournament_id uuid;
+  match_id uuid;
+  result jsonb;
+  rejected boolean := false;
+  unauthorized boolean := false;
 begin
   select array_agg(t) into missing
   from unnest(expected) as t
@@ -44,4 +49,78 @@ begin
   if not has_function_privilege('service_role', 'public.record_tournament_result(text,text)', 'EXECUTE') then
     raise exception 'service_role must execute record_tournament_result';
   end if;
+
+  -- Exercise rollback, scoring, idempotency, and participant authorization.
+  insert into public.tournaments (name, format, points_per_kill)
+  values ('Schema smoke tournament', 'group_points', 1)
+  returning id into tournament_id;
+
+  insert into public.matches (
+    legacy_id, code, status, mode, host_email, guest_email, winner_email,
+    tournament_id, game_state
+  ) values (
+    'schema-smoke-tournament-match', 'SMOKE-TOURNAMENT', 'finished', 'ffa',
+    'smoke-a@example.test', 'smoke-b@example.test', 'smoke-a@example.test',
+    tournament_id,
+    '{"winner":"player","tournamentStats":{"kills":{"player":2,"bot":1},"placement":{"player":1,"bot":2}}}'::jsonb
+  ) returning id into match_id;
+
+  insert into public.tournament_entries (tournament_id, user_email, group_id)
+  values
+    (tournament_id, 'smoke-a@example.test', 'group-a'),
+    (tournament_id, 'smoke-b@example.test', 'group-b');
+
+  begin
+    perform public.record_tournament_result('schema-smoke-tournament-match', 'smoke-a@example.test');
+  exception when sqlstate 'P0001' then
+    rejected := true;
+  end;
+  if not rejected then
+    raise exception 'Tournament result RPC must reject cross-group matches';
+  end if;
+  if (select tournament_result_recorded from public.matches where id = match_id)
+     or exists (select 1 from public.tournament_entries where tournament_id = tournament_id and points <> 0) then
+    raise exception 'Rejected tournament scoring must not partially update entries or the match';
+  end if;
+
+  update public.tournament_entries set group_id = 'group-a'
+  where tournament_id = tournament_id and lower(user_email) = 'smoke-b@example.test';
+
+  result := public.record_tournament_result('schema-smoke-tournament-match', 'smoke-a@example.test');
+  if result->>'recorded' <> 'true' or result ? 'duplicate' then
+    raise exception 'Tournament result RPC did not return a first-time scoring result: %', result;
+  end if;
+  if not exists (
+    select 1 from public.tournament_entries
+    where tournament_id = tournament_id and lower(user_email) = 'smoke-a@example.test'
+      and kills = 2 and placement = 1 and points = 12
+      and processed_matches ? 'schema-smoke-tournament-match'
+  ) then
+    raise exception 'Winner tournament entry was not scored correctly';
+  end if;
+  if not exists (
+    select 1 from public.tournament_entries
+    where tournament_id = tournament_id and lower(user_email) = 'smoke-b@example.test'
+      and kills = 1 and placement = 2 and points = 8
+      and processed_matches ? 'schema-smoke-tournament-match'
+  ) then
+    raise exception 'Runner-up tournament entry was not scored correctly';
+  end if;
+
+  result := public.record_tournament_result('schema-smoke-tournament-match', 'smoke-a@example.test');
+  if result->>'duplicate' <> 'true' then
+    raise exception 'Tournament result RPC must report duplicate submissions';
+  end if;
+
+  begin
+    perform public.record_tournament_result('schema-smoke-tournament-match', 'outsider@example.test');
+  exception when insufficient_privilege then
+    unauthorized := true;
+  end;
+  if not unauthorized then
+    raise exception 'Tournament result RPC must reject non-participants';
+  end if;
+
+  delete from public.matches where id = match_id;
+  delete from public.tournaments where id = tournament_id;
 end $$;
