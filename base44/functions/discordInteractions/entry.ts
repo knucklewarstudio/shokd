@@ -3,7 +3,7 @@ import { secrets } from 'base44:runtime';
 import { buildBoards, SET_LABELS } from '../../shared/leaderboard.ts';
 import { BUILTIN_MAPS, mapBlock, normalizeMap } from '../../shared/maps.ts';
 
-const APP_URL = 'https://shokd.base44.app';
+const APP_URL = 'https://shokd.db.app';
 const DISCORD_API = 'https://discord.com/api/v10';
 
 function hexToBytes(hex) {
