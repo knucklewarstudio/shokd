@@ -1,36 +1,29 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+# Shokd — Repository Guidance
 
-# AGENTS.md
+## Source of truth
 
-## Project Context
+- GitHub is the source of truth for application code.
+- Make changes on a feature branch and submit a pull request against `main`.
+- Never modify `main` or the live hosted application directly.
+- The GitHub Pages workflow deploys the frontend only; it does not deploy or provision backend services.
 
-This is a Base44 app repository. Treat it as user-owned application code, keep changes focused on the user's request, and preserve existing project conventions.
+## Project conventions
 
-Start with `README.md` for local setup, environment variables, and publish workflow.
+- Preserve existing card, map, match, tournament, and progression behavior unless a change explicitly targets it.
+- Keep secrets, access tokens, service-role keys, and production data out of source control and frontend bundles.
+- Run `npm run lint`, `npm run typecheck`, and `npm run build` before proposing a change.
+- Do not claim a backend integration is deployed or runtime-tested unless it has actually been verified.
 
-## Base44 References
+## Backend migration
 
-- CLI overview: https://docs.db.com/developers/references/cli/get-started/overview.md
-- Agent skills: https://docs.db.com/developers/backend/overview/skills.md
+Shokd is being migrated away from its legacy hosted backend in stages. The current code still contains legacy SDK, auth, entity, and server-function dependencies. Do not remove those dependencies until replacement services are implemented and tested.
 
-If your agent supports Agent Skills, install or update Base44 skills before Base44-specific work:
+The migration plan is in `docs/backend-migration-plan.md`. Treat the current backend as transitional. New backend-facing code should be designed behind explicit service interfaces so the application can move incrementally without mixing provider-specific calls throughout gameplay components.
 
-```bash
-npx skills add base44/skills
-```
+## Key frontend entry points
 
-## Key Files
-
-- `src/`: frontend application source.
-- `src/api/base44Client.js`: frontend Base44 SDK client.
-- `vite.config.js`: Vite config and Base44 Vite plugin setup.
-- `.env.local`: local-only environment values; never commit secrets.
-
-## Working Notes
-
-- Use `base44 dev` as the default local development command when you need the local Base44 backend. It can run the backend and frontend together.
-- When docs or code mention the frontend being started automatically, that usually means the Base44 project config includes `site.serveCommand`, for example `"serveCommand": "npm run dev"` in `base44/config.jsonc`.
-- Use `npm run dev` only for frontend-only work against the hosted Base44 backend.
-- Prefer the existing Base44 CLI workflow over adding new npm scripts for Base44-specific tasks.
-- Reuse the existing SDK client and Vite plugin patterns before adding new Base44 integration paths.
-- Run the relevant checks from `package.json` before finishing code changes.
+- `src/api/base44Client.js` — transitional legacy SDK client.
+- `src/lib/AuthContext.jsx` — current authentication/session context.
+- `src/game/` — gameplay services and game rules.
+- `src/components/admin/` — administrative panels.
+- `.github/workflows/` — CI and GitHub Pages frontend deployment.
