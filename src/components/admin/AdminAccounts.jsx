@@ -17,27 +17,22 @@ export default function AdminAccounts() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      db.entities.User.list('-created_date', 500),
-      db.entities.PlayerProfile.filter({}, '-created_date', 500),
-    ])
-      .then(([people, wallets]) => {
+    db.functions.invoke('adminAccounts', { action: 'list' })
+      .then((response) => {
         if (cancelled) return;
-        setUsers(Array.isArray(people) ? people : people?.items || []);
-        setProfiles(Array.isArray(wallets) ? wallets : wallets?.items || []);
+        setUsers(Array.isArray(response.data?.users) ? response.data.users : []);
+        setProfiles(Array.isArray(response.data?.profiles) ? response.data.profiles : []);
       })
       .catch((err) => {
         if (!cancelled) {
           console.error('Admin account loading failed:', err);
-          setNote(`Could not load accounts: ${err?.message || 'request failed'}`);
+          setNote(`Could not load accounts: ${err?.response?.data?.error || err?.message || 'request failed'}`);
         }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   const wallets = useMemo(() => {
@@ -60,24 +55,20 @@ export default function AdminAccounts() {
     setBusy(person.email);
     setNote('');
     try {
-      const existing = wallets.get(person.email);
-      if (existing) {
-        const credits = Math.max(0, (existing.credits || 0) + delta);
-        await db.entities.PlayerProfile.update(existing.id, { credits });
-        setProfiles((rows) => rows.map((row) => (row.id === existing.id ? { ...row, credits } : row)));
-        setNote(`${person.email} \u2192 ${credits} credits`);
-      } else {
-        const credits = Math.max(0, delta);
-        const created = await db.entities.PlayerProfile.create({
-          user_email: person.email,
-          display_name: person.full_name || (person.email || '').split('@')[0],
-          credits,
-        });
-        setProfiles((rows) => [created, ...rows]);
-        setNote(`${person.email} \u2192 ${credits} credits`);
-      }
+      const response = await db.functions.invoke('adminAccounts', {
+        action: 'adjustCredits',
+        email: person.email,
+        delta,
+      });
+      const profile = response.data?.profile;
+      if (!profile) throw new Error('The server did not return the updated credit balance');
+      setProfiles((rows) => [
+        profile,
+        ...rows.filter((row) => row.user_email !== profile.user_email),
+      ]);
+      setNote(`${person.email} → ${profile.credits} credits`);
     } catch (err) {
-      setNote(err.message || 'Could not change that balance');
+      setNote(err?.response?.data?.error || err.message || 'Could not change that balance');
     } finally {
       setBusy('');
     }
@@ -135,8 +126,8 @@ export default function AdminAccounts() {
                   </div>
                   <p className="truncate font-mono text-[10px] text-muted-foreground">{person.email}</p>
                   <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground/70">
-                    {wallet ? `${wallet.games || 0} matches \u00b7 ${wallet.wins || 0} wins` : 'No record yet'}
-                    {person.created_date ? ` \u00b7 joined ${new Date(person.created_date).toLocaleDateString()}` : ''}
+                    {wallet ? `${wallet.games || 0} matches · ${wallet.wins || 0} wins` : 'No record yet'}
+                    {person.created_date ? ` · joined ${new Date(person.created_date).toLocaleDateString()}` : ''}
                   </p>
                 </div>
 
