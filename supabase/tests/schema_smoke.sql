@@ -87,7 +87,7 @@ begin
   where tournament_id = v_tournament_id and lower(user_email) = 'smoke-b@example.test';
 
   v_result := public.record_tournament_result('schema-smoke-tournament-match', 'smoke-a@example.test');
-  if v_result->>'recorded' <> 'true' or result ? 'duplicate' then
+  if v_result->>'recorded' <> 'true' or v_result ? 'duplicate' then
     raise exception 'Tournament result RPC did not return a first-time scoring result: %', v_result;
   end if;
   if not exists (
