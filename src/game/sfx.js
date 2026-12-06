@@ -1,5 +1,3 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
 /**
  * Game sound effects.
  *
@@ -10,21 +8,22 @@ const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me
 
 import { getAudioSettings, subscribeAudioSettings } from './audioSettings';
 
-const BASE =
-  'https://db.app/api/apps/6b04f369028ba01e337d2ab5/files/mp/public/6b04f369028ba01e337d2ab5/';
+// BASE_URL keeps the same assets working on GitHub Pages (/shokd/) and Base44 (/).
+const AUDIO_BASE = `${import.meta.env.BASE_URL}audio/`;
+const audioFile = (filename) => `${AUDIO_BASE}${encodeURIComponent(filename)}`;
 
 export const SFX = {
-  etb: `${BASE}7958c782dfc60324bf8dd651db43db03_shokd-etb.wav`,
-  attack: `${BASE}60d346ae70d977c2dd8c8fd79a833ec2_shokd-attack.wav`,
-  overloaded: `${BASE}8d0749a6d9d7b31574c6a2c9d4e3c2e1_shokd-overloaded.wav`,
-  supercharge: `${BASE}030ba55a0d861ab10b952138afd4c43e_shokd-supercharge.wav`,
-  movement: `${BASE}e760b63b20ec6fb705909c8880bdd3df_shokd-movement.wav`,
-  error: `${BASE}61565303702a44001ccb23342fd7acf5_shokd-error.wav`,
-  victory: `${BASE}9a22bb60c19d5ae38f61c19eab0a079b_shokd-victory.wav`,
-  defeat: `${BASE}0aabcec548285c8e6314670c7f25c53d_shokd-defeat.wav`,
-  turnstart: `${BASE}1a3271cc766daf1dec1f7f251b0b6094_shokd-turnstart.wav`,
-  turnend: `${BASE}81ccf7131f0620231d3c593d62016f73_shokd-turnend.wav`,
-  click: `${BASE}e8e9d5147f06d44eb6d15932bb67d399_shokd-click.wav`,
+  etb: audioFile('ETB.wav'),
+  attack: audioFile('Attack.wav'),
+  overloaded: audioFile('Overloaded .wav'),
+  supercharge: audioFile('Supercharge .wav'),
+  movement: audioFile('Movement .wav'),
+  error: audioFile('Error.wav'),
+  victory: audioFile('Victory .wav'),
+  defeat: audioFile('Defeat.wav'),
+  turnstart: audioFile('Turn start.wav'),
+  turnend: audioFile('Turn end.wav'),
+  click: audioFile('UI click.wav'),
 };
 
 // Interface clicks sit under everything else, so they play softer.
