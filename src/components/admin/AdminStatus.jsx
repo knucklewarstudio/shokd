@@ -2,7 +2,7 @@ const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { ExternalLink, Loader2, RefreshCw, Rocket } from 'lucide-react';
+import { ExternalLink, GitPullRequest, Loader2, RefreshCw, Rocket } from 'lucide-react';
 import { getSetting, loadSiteConfig, saveSetting } from '@/game/siteConfig';
 import StatusRow from './StatusRow';
 
@@ -18,6 +18,9 @@ export default function AdminStatus() {
   const [preview, setPreview] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState('');
+  const [sourceExporting, setSourceExporting] = useState(false);
+  const [sourceExport, setSourceExport] = useState(null);
+  const [sourceExportError, setSourceExportError] = useState('');
 
   const check = useCallback(async (target) => {
     setLoading(true);
@@ -77,6 +80,21 @@ export default function AdminStatus() {
       setError(err?.message || 'Could not save the repository');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function exportBase44Source() {
+    setSourceExporting(true);
+    setSourceExportError('');
+    setSourceExport(null);
+    try {
+      const res = await db.functions.invoke('exportBase44Source', {});
+      if (res.data?.error) throw new Error(res.data.error);
+      setSourceExport(res.data || null);
+    } catch (err) {
+      setSourceExportError(err?.response?.data?.error || err?.message || 'Could not export Base44 source');
+    } finally {
+      setSourceExporting(false);
     }
   }
 
@@ -237,6 +255,48 @@ export default function AdminStatus() {
         <p className="mt-3 break-all font-mono text-[8.5px] uppercase tracking-[0.12em] text-muted-foreground/60">
           https://knucklewarstudio.github.io/shokd/
         </p>
+      </div>
+
+      <div className={CARD}>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-primary/80">Source control</p>
+            <h2 className="mt-1.5 font-display text-lg font-medium tracking-tight">Export Base44 source to GitHub</h2>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
+              Export the latest saved app source, create a review branch, and open a pull request against main.
+              This does not publish or modify the live Base44 app.
+            </p>
+          </div>
+          <GitPullRequest className="mt-1 h-4 w-4 shrink-0 text-primary" />
+        </div>
+        <button
+          type="button"
+          onClick={exportBase44Source}
+          disabled={sourceExporting || !github?.connected || !github?.repository?.can_push}
+          className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-primary/40 px-3.5 py-2 font-mono text-[9px] uppercase tracking-[0.18em] text-primary transition-colors hover:bg-primary/10 disabled:opacity-40"
+        >
+          {sourceExporting ? <Loader2 className="h-3 w-3 animate-spin" /> : <GitPullRequest className="h-3 w-3" />}
+          {sourceExporting ? 'Exporting source…' : 'Export and open pull request'}
+        </button>
+        {!github?.repository?.can_push && (
+          <p className="mt-2 text-[10px] text-muted-foreground">Connect GitHub and verify push access to the configured repository first.</p>
+        )}
+        {sourceExportError && (
+          <p className="mt-2 rounded-lg border border-destructive/40 bg-destructive/10 px-2.5 py-2 font-mono text-[9px] uppercase tracking-[0.12em] text-destructive">
+            {sourceExportError}
+          </p>
+        )}
+        {sourceExport?.pull_request?.url && (
+          <div className="mt-3 rounded-xl border border-border/70 bg-background/50 p-3">
+            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
+              Pull request #{sourceExport.pull_request.number} created · {sourceExport.files} files
+            </p>
+            <a href={sourceExport.pull_request.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-primary hover:underline">
+              Review source changes on GitHub <ExternalLink className="h-3 w-3" />
+            </a>
+            <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">{sourceExport.message}</p>
+          </div>
+        )}
       </div>
     </div>
   );
