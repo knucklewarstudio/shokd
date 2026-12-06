@@ -29,6 +29,7 @@ declare
   v_placement_points numeric;
   v_points_per_kill numeric;
   v_gained numeric;
+  v_numeric numeric;
   v_results jsonb := '[]'::jsonb;
   v_entry public.tournament_entries%rowtype;
   v_entry_count integer;
