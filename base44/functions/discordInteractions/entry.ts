@@ -1,11 +1,9 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { secrets } from 'base44:runtime';
 import { buildBoards, SET_LABELS } from '../../shared/leaderboard.ts';
 import { BUILTIN_MAPS, mapBlock, normalizeMap } from '../../shared/maps.ts';
 
-const APP_URL = 'https://shokd.db.app';
+const APP_URL = 'https://shokd.base44.app';
 const DISCORD_API = 'https://discord.com/api/v10';
 
 function hexToBytes(hex) {
@@ -68,7 +66,7 @@ async function cardCommand(base44, payload) {
   const query = option(payload, 'query').toLowerCase();
   if (!query) return reply('Give me a card name to look up.');
 
-  const { items } = await db.asServiceRole.entities.CardInfo.filter({}, { limit: 500 });
+  const { items } = await base44.asServiceRole.entities.CardInfo.filter({}, { limit: 500 });
   const matches = (items || []).filter(
     (card) =>
       String(card.name || '').toLowerCase().includes(query) ||
@@ -84,7 +82,7 @@ async function cardCommand(base44, payload) {
 
 async function mapCommand(base44, payload) {
   const query = option(payload, 'name').toLowerCase();
-  const { items } = await db.asServiceRole.entities.GameMap.filter({ is_active: true }, { limit: 100 });
+  const { items } = await base44.asServiceRole.entities.GameMap.filter({ is_active: true }, { limit: 100 });
   const maps = [...BUILTIN_MAPS, ...(items || []).map(normalizeMap).filter((map) => map.key)];
 
   if (!query) {
@@ -124,20 +122,20 @@ async function linkCommand(base44, payload, discord) {
   const code = option(payload, 'code').toUpperCase();
   if (!code) return reply('Give me the code from your Shokd profile page.');
 
-  const { items } = await db.asServiceRole.entities.DiscordLink.filter({ code }, { limit: 1 });
+  const { items } = await base44.asServiceRole.entities.DiscordLink.filter({ code }, { limit: 1 });
   const record = items?.[0];
   if (!record) {
     return reply(`No link code like that. Generate one at ${APP_URL}/profile and run /link again.`);
   }
 
-  await db.asServiceRole.entities.DiscordLink.update(record.id, {
+  await base44.asServiceRole.entities.DiscordLink.update(record.id, {
     discord_id: discord.id,
     discord_name: discord.name,
     linked: true,
     code: '',
   });
 
-  const { items: profiles } = await db.asServiceRole.entities.PlayerProfile.filter(
+  const { items: profiles } = await base44.asServiceRole.entities.PlayerProfile.filter(
     { user_email: record.user_email },
     { limit: 1 }
   );
@@ -146,7 +144,7 @@ async function linkCommand(base44, payload, discord) {
 }
 
 async function tournamentCommand(base44) {
-  const { items } = await db.asServiceRole.entities.Tournament.filter(
+  const { items } = await base44.asServiceRole.entities.Tournament.filter(
     { status: { $in: ['open', 'live'] } },
     { sort: 'starts_at', limit: 8 }
   );
@@ -164,7 +162,7 @@ async function signupCommand(base44, payload, discord) {
   const name = option(payload, 'event');
   if (!name) return reply('Which event? Run /tournaments to see the open ones.');
 
-  const { items: links } = await db.asServiceRole.entities.DiscordLink.filter(
+  const { items: links } = await base44.asServiceRole.entities.DiscordLink.filter(
     { discord_id: discord.id, linked: true },
     { limit: 1 }
   );
@@ -173,7 +171,7 @@ async function signupCommand(base44, payload, discord) {
     return reply(`Link your account first: generate a code at ${APP_URL}/profile, then run /link code:<code>.`);
   }
 
-  const { items: events } = await db.asServiceRole.entities.Tournament.filter(
+  const { items: events } = await base44.asServiceRole.entities.Tournament.filter(
     { status: { $in: ['open', 'live'] } },
     { sort: 'starts_at', limit: 20 }
   );
@@ -183,22 +181,22 @@ async function signupCommand(base44, payload, discord) {
     events.find((entry) => String(entry.name).toLowerCase().includes(wanted));
   if (!event) return reply(`No open event matches "${name}". Run /tournaments to see the list.`);
 
-  const { items: existing } = await db.asServiceRole.entities.TournamentEntry.filter(
+  const { items: existing } = await base44.asServiceRole.entities.TournamentEntry.filter(
     { tournament_id: event.id, user_email: link.user_email },
     { limit: 1 }
   );
   if (existing?.length) return reply(`You are already entered in **${event.name}**.`);
 
-  const taken = await db.asServiceRole.entities.TournamentEntry.count({ tournament_id: event.id });
+  const taken = await base44.asServiceRole.entities.TournamentEntry.count({ tournament_id: event.id });
   if (event.seats && taken >= event.seats) return reply(`**${event.name}** is full.`);
 
-  const { items: profiles } = await db.asServiceRole.entities.PlayerProfile.filter(
+  const { items: profiles } = await base44.asServiceRole.entities.PlayerProfile.filter(
     { user_email: link.user_email },
     { limit: 1 }
   );
   const displayName = profiles?.[0]?.display_name || String(link.user_email).split('@')[0];
 
-  await db.asServiceRole.entities.TournamentEntry.create({
+  await base44.asServiceRole.entities.TournamentEntry.create({
     tournament_id: event.id,
     tournament_name: event.name,
     user_email: link.user_email,

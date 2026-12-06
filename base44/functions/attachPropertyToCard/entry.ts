@@ -1,5 +1,3 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 const TYPES = ['Unit', 'Generator', 'Command', 'Infrastructure'];
@@ -8,7 +6,7 @@ const nameKey = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]/
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await db.auth.me().catch((error) => (error.status === 401 ? null : Promise.reject(error)));
+    const user = await base44.auth.me().catch((error) => (error.status === 401 ? null : Promise.reject(error)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'admin') return Response.json({ error: 'Admins only' }, { status: 403 });
 
@@ -20,14 +18,14 @@ export default async function (req) {
       return Response.json({ error: 'setKey, cardName and propertyName are required' }, { status: 400 });
     }
 
-    const propertyPage = await db.entities.CardProperty.filter({}, { limit: 200 });
+    const propertyPage = await base44.entities.CardProperty.filter({}, { limit: 200 });
     const property = (propertyPage?.items || []).find((row) => nameKey(row.name) === nameKey(propertyName));
     if (!property) return Response.json({ error: `No property named ${propertyName}` }, { status: 404 });
     if (property.is_active === false) {
       return Response.json({ error: `${property.name} is switched off` }, { status: 400 });
     }
 
-    const setPage = await db.entities.CardSet.filter({}, { limit: 100 });
+    const setPage = await base44.entities.CardSet.filter({}, { limit: 100 });
     const set = (setPage?.items || []).find(
       (row) => nameKey(row.key) === nameKey(setKey) || nameKey(row.name) === nameKey(setKey)
     );
@@ -69,7 +67,7 @@ export default async function (req) {
     }
 
     const card = cards[index === -1 ? cards.length - 1 : index];
-    await db.entities.CardSet.update(set.id, { cards: JSON.stringify(cards) });
+    await base44.entities.CardSet.update(set.id, { cards: JSON.stringify(cards) });
 
     return Response.json({
       ok: true,

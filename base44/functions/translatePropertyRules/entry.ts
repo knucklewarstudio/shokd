@@ -1,5 +1,3 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 const TRIGGERS = ['turn_start', 'on_attack', 'on_attacked', 'on_overload'];
@@ -56,7 +54,7 @@ const RESPONSE_SCHEMA = {
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await db.auth
+    const user = await base44.auth
       .me()
       .catch((error) => (error.status === 401 ? null : Promise.reject(error)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
@@ -113,7 +111,7 @@ export default async function (req) {
       JSON.stringify(rulesText),
     ].join('\n');
 
-    const result = await db.integrations.Core.InvokeLLM({
+    const result = await base44.integrations.Core.InvokeLLM({
       response_json_schema: RESPONSE_SCHEMA,
       prompt,
     });

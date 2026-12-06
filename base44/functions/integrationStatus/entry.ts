@@ -1,5 +1,3 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { secrets } from 'base44:runtime';
 
@@ -14,7 +12,7 @@ const GITHUB_HEADERS = {
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await db.auth.me().catch((error) => (error.status === 401 ? null : Promise.reject(error)));
+    const user = await base44.auth.me().catch((error) => (error.status === 401 ? null : Promise.reject(error)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'admin') return Response.json({ error: 'Admins only' }, { status: 403 });
 
@@ -27,7 +25,7 @@ export default async function (req) {
     // ---- GitHub: who the app's connector is acting as, and the exact repository
     let accessToken = null;
     try {
-      const connection = await db.asServiceRole.connectors.getConnection('github');
+      const connection = await base44.asServiceRole.connectors.getConnection('github');
       accessToken = connection?.accessToken || null;
     } catch (error) {
       github.error = 'GitHub is not connected to this app';
