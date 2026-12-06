@@ -133,13 +133,18 @@ export default async function (req: Request): Promise<Response> {
       body: JSON.stringify({ ref: "refs/heads/" + branch, sha: baseSha }),
     });
 
-    const blobs = await Promise.all(files.map(async ({ path, bytes }) => {
-      const blob = await githubRequest(githubToken, "/git/blobs", {
-        method: "POST",
-        body: JSON.stringify({ content: toBase64(bytes), encoding: "base64" }),
-      });
-      return { path, mode: "100644", type: "blob", sha: blob.sha };
-    }));
+    const blobs = [];
+    for (let offset = 0; offset < files.length; offset += 6) {
+      const batch = files.slice(offset, offset + 6);
+      const created = await Promise.all(batch.map(async ({ path, bytes }) => {
+        const blob = await githubRequest(githubToken, "/git/blobs", {
+          method: "POST",
+          body: JSON.stringify({ content: toBase64(bytes), encoding: "base64" }),
+        });
+        return { path, mode: "100644", type: "blob", sha: blob.sha };
+      }));
+      blobs.push(...created);
+    }
 
     const tree = await githubRequest(githubToken, "/git/trees", {
       method: "POST",
