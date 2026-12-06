@@ -18,16 +18,19 @@ export default function AdminAccounts() {
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      db.entities.User.list(),
-      db.entities.PlayerProfile.filter({}, { sort: '-created_date', limit: 200 }),
+      db.entities.User.list('-created_date', 500),
+      db.entities.PlayerProfile.filter({}, '-created_date', 500),
     ])
       .then(([people, wallets]) => {
         if (cancelled) return;
-        setUsers(Array.isArray(people) ? people : []);
-        setProfiles(wallets?.items || []);
+        setUsers(Array.isArray(people) ? people : people?.items || []);
+        setProfiles(Array.isArray(wallets) ? wallets : wallets?.items || []);
       })
-      .catch(() => {
-        if (!cancelled) setNote('Could not load accounts');
+      .catch((err) => {
+        if (!cancelled) {
+          console.error('Admin account loading failed:', err);
+          setNote(`Could not load accounts: ${err?.message || 'request failed'}`);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
