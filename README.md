@@ -39,6 +39,14 @@ npm run typecheck
 npm run build
 ```
 
+## Tournament result scoring function
+
+The `record-tournament-result` Supabase Edge Function accepts a POST body containing `{ "matchId": "..." }` and requires a valid Supabase bearer token. The function verifies the token with Supabase Auth and passes the verified account email to the service-role-only `record_tournament_result` database RPC.
+
+The RPC locks the match and all participating tournament entries, validates FFA/group-points eligibility and shared group assignment, then updates every entry and marks the match recorded in one database transaction. It uses each entry's `processed_matches` ledger to make retries safe and to recover from partial writes made by the legacy implementation. The RPC is not executable by anonymous or authenticated database roles.
+
+This adds source code and migration files only. It does not deploy the Edge Function, provision a Supabase project, migrate data, or change the current application runtime.
+
 ## Deployment
 
 The GitHub Actions workflow in `.github/workflows/pages.yml` builds the frontend and deploys it to GitHub Pages when changes are pushed to `main`.
