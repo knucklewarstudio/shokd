@@ -28,6 +28,7 @@ const rpcErrors: Record<string, { status: number; message: string }> = {
   TOURNAMENT_GROUP_ASSIGNMENT_INVALID: { status: 409, message: 'The tournament administrator must assign every player to the same group before scoring.' },
   MATCH_PARTICIPANTS_INVALID: { status: 409, message: 'The match does not contain enough participants.' },
   MATCH_PARTICIPANTS_DUPLICATED: { status: 409, message: 'A player occupies more than one seat in this match.' },
+  TOURNAMENT_KILL_TOTAL_OVERFLOW: { status: 409, message: 'The tournament kill total exceeds the supported limit.' },
 };
 
 Deno.serve(async (req: Request) => {
