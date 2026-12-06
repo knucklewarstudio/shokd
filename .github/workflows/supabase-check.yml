@@ -1,0 +1,45 @@
+name: Supabase schema validation
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-migrations:
+    name: Apply migrations and verify RLS
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start local Supabase
+        run: supabase start -x studio,imgproxy
+
+      - name: Apply all migrations from a clean database
+        run: supabase db reset
+
+      - name: Verify expected tables and RLS
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            -v ON_ERROR_STOP=1 \
+            -f supabase/tests/schema_smoke.sql
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop
