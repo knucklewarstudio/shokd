@@ -26,4 +26,13 @@ begin
   if rls_disabled is not null then
     raise exception 'RLS is not enabled on: %', array_to_string(rls_disabled, ', ');
   end if;
-end $$;
+  if has_function_privilege('anon', 'public.admin_adjust_credits(uuid,integer)', 'EXECUTE') then
+    raise exception 'anon must not execute admin_adjust_credits';
+  end if;
+  if has_function_privilege('authenticated', 'public.admin_adjust_credits(uuid,integer)', 'EXECUTE') then
+    raise exception 'authenticated must not execute admin_adjust_credits directly';
+  end if;
+  if not has_function_privilege('service_role', 'public.admin_adjust_credits(uuid,integer)', 'EXECUTE') then
+    raise exception 'service_role must execute admin_adjust_credits';
+  end if;
+end $;
