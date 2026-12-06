@@ -75,8 +75,8 @@ Deno.serve(async (req: Request) => {
     p_user_email: email,
   });
   if (error) {
-    const code = error.message?.match(/[A-Z][A-Z0-9_]+/)?.[0] || '';
-    const mapped = rpcErrors[code];
+    const code = Object.keys(rpcErrors).find((candidate) => error.message?.includes(candidate));
+    const mapped = code ? rpcErrors[code] : undefined;
     if (mapped) return json({ error: mapped.message }, mapped.status);
     console.error('Tournament result RPC failed:', error);
     return json({ error: 'Could not record tournament result.' }, 500);
