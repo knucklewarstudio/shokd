@@ -1,5 +1,3 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 const SIDE_FIELDS = {
@@ -29,14 +27,14 @@ export default async function (req) {
   try {
     if (req.method !== 'POST') return Response.json({ error: 'Method not allowed' }, { status: 405 });
     const base44 = createClientFromRequest(req);
-    const user = await db.auth.me().catch((error) => error.status === 401 ? null : Promise.reject(error));
+    const user = await base44.auth.me().catch((error) => error.status === 401 ? null : Promise.reject(error));
     if (!user?.email) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
     const matchId = String(body.matchId || '').trim();
     if (!matchId) return Response.json({ error: 'Match ID is required.' }, { status: 400 });
 
-    const service = db.asServiceRole;
+    const service = base44.asServiceRole;
     const match = await service.entities.Match.get(matchId);
     if (!match?.tournament_id) return Response.json({ recorded: false, reason: 'not_a_tournament_match' });
     if (match.status !== 'finished') return Response.json({ error: 'The match is not finished.' }, { status: 409 });

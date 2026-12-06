@@ -1,12 +1,10 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 /** Keeps the CardInfo rows (used by the Discord bot) in step with the app's catalogue. */
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await db.auth
+    const user = await base44.auth
       .me()
       .catch((error) => (error.status === 401 ? null : Promise.reject(error)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
@@ -38,7 +36,7 @@ export default async function (req) {
 
     if (!clean.length) return Response.json({ error: 'No usable cards' }, { status: 400 });
 
-    const { items: existing } = await db.asServiceRole.entities.CardInfo.filter(
+    const { items: existing } = await base44.asServiceRole.entities.CardInfo.filter(
       {},
       { limit: 500 }
     );
@@ -52,8 +50,8 @@ export default async function (req) {
       else toCreate.push(card);
     }
 
-    if (toCreate.length) await db.asServiceRole.entities.CardInfo.bulkCreate(toCreate);
-    if (toUpdate.length) await db.asServiceRole.entities.CardInfo.bulkUpdate(toUpdate);
+    if (toCreate.length) await base44.asServiceRole.entities.CardInfo.bulkCreate(toCreate);
+    if (toUpdate.length) await base44.asServiceRole.entities.CardInfo.bulkUpdate(toUpdate);
 
     return Response.json({ synced: clean.length, created: toCreate.length, updated: toUpdate.length });
   } catch (error) {
