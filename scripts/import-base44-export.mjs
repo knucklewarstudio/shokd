@@ -100,8 +100,8 @@ function parseCsv(text,file){
       else field+=ch;
     }else if(ch==='"'){quoted=true;}
     else if(ch===','){row.push(field);field='';}
-    else if(ch==='\n'||ch==='\\r'){
-      if(ch==='\\r'&&source[i+1]==='\n')i++;
+    else if(ch==='\n'||ch==='\r'){
+      if(ch==='\r'&&source[i+1]==='\n')i++;
       row.push(field);field='';
       if(row.some(value=>value!==''))rows.push(row);
       row=[];
