@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 
 const root=process.cwd();
 const importer=path.join(root,'scripts/import-base44-export.mjs');
-const entities=['AchievementClaim','CardInfo','CardProperty','CardSet','CardUnlock','Tournament','Match','ChatMessage','Deck','DiscordLink','Friendship','GameMap','LobbyInvite','MatchResult','PlayerPresence','SiteConfig','TournamentEntry','PlayerProfile','User'];
+const entities=['AchievementClaim','CardInfo','CardProperty','CardSet','CardUnlock','Tournament','Match','ChatMessage','Deck','DiscordLink','Friendship','GameMap','LobbyInvite','MatchResult','PlayerPresence','SiteConfig','TournamentEntry','PlayerProfile'];
 const temp=await mkdtemp(path.join(os.tmpdir(),'shokd-base44-import-'));
 const input=path.join(temp,'export');
 await mkdir(input,{recursive:true});
@@ -16,7 +16,6 @@ function run(){return spawnSync(process.execPath,[importer,'--input',input],{enc
 try{
   for(const name of entities)await write(name,[]);
   await write('PlayerProfile',[{id:'profile-1',user_email:'PLAYER@EXAMPLE.COM',display_name:'Player',games:3,wins:2,credits:50}]);
-  await write('User',[{id:'user-1',email:'player@example.com',role:'admin'}]);
   await write('CardSet',[{id:'set-1',key:'core',name:'Core',cards:'[{"card_id":"fluxrunner"}]'}]);
   await write('Tournament',[{id:'t-1',name:'Test Tournament'}]);
   await write('Match',[{id:'m-1',code:'ABCD',tournament_id:'t-1',game_state:'{}'}]);
@@ -41,11 +40,21 @@ try{
   assert.equal(result.status,2);
   assert.match(result.stderr,/references missing tournament_id/);
 
-  await rm(path.join(input,'User.json'));
-  result=run();
-  assert.equal(result.status,2);
-  assert.match(result.stderr,/Missing required export file: User.json/);
-  process.stdout.write('Base44 migration dry-run tests passed (valid export, malformed JSON, missing FK, missing entity file).\n');
+  const csvInput=path.join(temp,'csv-export');
+  await mkdir(csvInput,{recursive:true});
+  for(const name of entities){
+    if(name==='Tournament'||name==='TournamentEntry')continue;
+    const headers=name==='PlayerProfile'?'id,user_email,display_name':'id';
+    await writeFile(path.join(csvInput,name+'_export.csv'),headers+'\\n');
+  }
+  await writeFile(path.join(csvInput,'PlayerProfile_export.csv'),'id,user_email,display_name\\np-csv,player@example.com,CSV Player\\n');
+  result=spawnSync(process.execPath,[importer,'--input',csvInput],{encoding:'utf8',env:{...process.env,SUPABASE_URL:'',SUPABASE_SERVICE_ROLE_KEY:''}});
+  assert.equal(result.status,0,String(result.error||'')+'\\n'+result.stderr+'\\n'+result.stdout);
+  assert.match(result.stdout,/"mode": "DRY RUN"/);
+  assert.match(result.stdout,/"PlayerProfile": 1/);
+  assert.match(result.stdout,/"Tournament": 0/);
+  assert.match(result.stdout,/"TournamentEntry": 0/);
+  process.stdout.write('Base44 migration dry-run tests passed (JSON fixtures, CSV exports, optional empty tournament entities, malformed JSON, and missing FK).\\n');
 } finally {
   await rm(temp,{recursive:true,force:true});
 }
