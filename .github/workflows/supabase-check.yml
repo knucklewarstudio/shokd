@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - "supabase/**"
+      - "scripts/**"
+      - "docs/base44-supabase-migration.md"
       - ".github/workflows/supabase-check.yml"
   push:
     branches: [main]
     paths:
       - "supabase/**"
+      - "scripts/**"
+      - "docs/base44-supabase-migration.md"
       - ".github/workflows/supabase-check.yml"
 
 permissions:
@@ -22,6 +26,16 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check migration importer syntax and dry-run safety
+        run: |
+          node --check scripts/import-base44-export.mjs
+          node scripts/test-base44-import.mjs
 
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1
