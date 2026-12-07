@@ -39,7 +39,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const auth = await authenticate(req);
-  if (auth.error) return auth.error;
+  if (!auth.ok) return auth.response;
   const body = await readBody(req);
   const matchId = typeof body?.matchId === 'string' ? body.matchId.trim() : '';
   const expectedSeq = body?.expectedSeq;
