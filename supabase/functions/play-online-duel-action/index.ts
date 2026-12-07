@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
   const body = await readBody(req);
   const matchId = typeof body?.matchId === 'string' ? body.matchId.trim() : '';
   const expectedSeq = body?.expectedSeq;
-  if (!UUID.test(matchId) || !Number.isInteger(expectedSeq) || Number(expectedSeq) < 0) {
+  if (!body || !UUID.test(matchId) || !Number.isInteger(expectedSeq) || Number(expectedSeq) < 0 || Number(expectedSeq) > 2147483646) {
     return json({ error: 'A valid matchId and expectedSeq are required.' }, 400);
   }
 
