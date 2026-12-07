@@ -175,9 +175,25 @@ export default function Play() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, online, match?.id, match?.host_email, user?.email]);
 
-  // Opponent's moves in an online match
+  // Supabase matches are polled through player-specific projections; raw match rows are not client-readable.
   useEffect(() => {
-    if (!online) return undefined;
+    if (!online || !match?.__supabase || state.winner) return undefined;
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const result = await supabaseOnlineDuel.getMatch(match.id);
+        if (cancelled || !result?.state) return;
+        setMatch({ ...result.match, __supabase: true, __supabaseSide: result.side });
+        setOnlineState((current) => (result.state.seq >= (current?.seq || 0) ? result.state : current));
+      } catch (error) { console.error('Refresh online duel failed:', error); }
+    };
+    const timer = setInterval(refresh, 1600);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [online, match?.id, match?.__supabase, state.winner]);
+
+  // Opponent's moves in a legacy Base44 online match.
+  useEffect(() => {
+    if (!online || match?.__supabase) return undefined;
     const unsubscribe = db.entities.Match.subscribe((event) => {
       if (event.type !== 'update' || event.data?.id !== match.id) return;
       const incoming = parseState(event.data.game_state);
@@ -192,7 +208,9 @@ export default function Play() {
   }, [state.turn, state.winner]);
 
   useEffect(() => {
-    if (!state.winner || statsRef.current) return;\n    if (online && match?.__supabase) { statsRef.current = true; return; }\n    if (!isAuthenticated) return;
+    if (!state.winner || statsRef.current) return;
+    if (online && match?.__supabase) { statsRef.current = true; return; }
+    if (!isAuthenticated) return;
     statsRef.current = true;
     if (online) {
       if (!mySide) return;
@@ -259,6 +277,27 @@ export default function Play() {
       // An action the engine refuses leaves the state untouched.
       if (next === state) {
         playSfx('error');
+        return;
+      }
+      if (online && match?.__supabase) {
+        if (onlineActionRef.current) return;
+        onlineActionRef.current = true;
+        supabaseOnlineDuel.submitAction(match.id, action, Number(state.seq || 0))
+          .then((result) => {
+            if (result?.state) {
+              setMatch({ ...result.match, __supabase: true, __supabaseSide: result.side });
+              setOnlineState(result.state);
+            }
+          })
+          .catch(async (error) => {
+            playSfx('error');
+            console.error('Online duel action failed:', error);
+            try {
+              const latest = await supabaseOnlineDuel.getMatch(match.id);
+              if (latest?.state) setOnlineState(latest.state);
+            } catch (refreshError) { console.error('Could not refresh online duel:', refreshError); }
+          })
+          .finally(() => { onlineActionRef.current = false; });
         return;
       }
       if (online) {
@@ -617,7 +656,7 @@ export default function Play() {
 
   function toSetup() {
     // Only the host closes a match; guests and spectators simply leave the table.
-    if (match?.id && mySide === 'player') {
+    if (match?.id && mySide === 'player' && !match.__supabase) {
       db.entities.Match.update(match.id, { status: 'finished' }).catch(() => {});
     }
     statsRef.current = false;
@@ -668,7 +707,17 @@ export default function Play() {
     return (
       <div className="min-h-screen bg-background">
         <AudioManager track="lobby" />
-        <OnlineLobby
+        {supabaseUser ? (
+          <SupabaseOnlineLobby
+            deckList={deckList}
+            scenario={prefs.scenario}
+            variant={prefs.variant}
+            map={prefs.map}
+            initialCode={lobbyCode || ''}
+            onEnter={enterMatch}
+            onCancel={toSetup}
+          />
+        ) : <OnlineLobby
           user={user}
           deckList={deckList}
           scenario={prefs.scenario}
@@ -679,7 +728,7 @@ export default function Play() {
           initialTournamentId={tournamentId}
           onEnter={enterMatch}
           onCancel={toSetup}
-        />
+        />}
       </div>
     );
   }
