@@ -1,3 +1,10 @@
+import SupabaseLogin from '@/pages/SupabaseLogin';
+import { isSupabaseAuthEnabled } from '@/lib/supabaseAuthRedirects';
+
+export default function Login() {
+  return isSupabaseAuthEnabled ? <SupabaseLogin /> : <Base44Login />;
+}
+
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { loginWithMfa, loginWithGoogle } from "@/lib/authMfa";
@@ -9,7 +16,7 @@ import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
-export default function Login() {
+function Base44Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
