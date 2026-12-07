@@ -15,6 +15,7 @@ function json(body: unknown, status = 200) {
 
 const rpcErrors: Record<string, { status: number; message: string }> = {
   MATCH_AND_USER_REQUIRED: { status: 400, message: 'A match ID and signed-in account are required.' },
+  MATCH_NOT_SERVER_AUTHORITY: { status: 409, message: 'This match was not completed by the trusted Supabase game engine.' },
   MATCH_NOT_FOUND: { status: 404, message: 'Match not found.' },
   MATCH_NOT_FINISHED: { status: 409, message: 'The match is not finished.' },
   MATCH_MODE_UNSUPPORTED: { status: 409, message: 'Only online duel results are supported by this operation.' },
