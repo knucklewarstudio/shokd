@@ -37,10 +37,14 @@ export function createSupabaseAuth(client) {
      * Creates the Supabase identity for a player whose Base44 game data will be
      * imported by exact, verified email match. It does not import or transfer data.
      */
-    async claimExistingAccount({ email, password, emailRedirectTo }) {
+    async claimExistingAccount({ email, password, username, emailRedirectTo }) {
       const normalizedEmail = normalizeEmail(email);
       validatePassword(password);
-      const options = emailRedirectTo ? { emailRedirectTo } : {};
+      const safeUsername = validateUsername(username);
+      const options = {
+        data: { username: safeUsername },
+        ...(emailRedirectTo ? { emailRedirectTo } : {}),
+      };
       return client.auth.signUp({ email: normalizedEmail, password, options });
     },
 
