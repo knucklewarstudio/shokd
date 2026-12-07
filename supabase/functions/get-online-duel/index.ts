@@ -16,7 +16,7 @@ Deno.serve(async (req: Request) => {
     else if (match.guest_email?.toLowerCase() === auth.email) side = 'bot';
     else return json({ error: 'Only a seated player can view this duel.' }, 403);
 
-    if (match.status === 'finished' && match.mode === 'duel') {
+    if (match.status === 'finished' && match.mode === 'duel' && match.game_state?.serverAuthority === 'supabase-v1') {
       const { error: resultError } = await auth.service.rpc('record_online_duel_result', {
         p_match_id: matchId,
         p_user_id: auth.user.id,
