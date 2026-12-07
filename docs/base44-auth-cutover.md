@@ -254,3 +254,5 @@ Before enabling Supabase mode in any environment used for real players:
 8. Run two-user ownership/RLS tests and the player journey integration suite before opening the flag to production.
 
 The feature flag is a rollout guard, not evidence that the full data migration is complete. This branch does not change Supabase project settings, apply database migrations, provision Auth users, import player data, deploy Edge Functions, merge to main, or alter the live Base44 runtime.
+
+9. Decide the Supabase MFA policy and implement it before cutover if Shokd users rely on Base44 MFA. Existing Base44 MFA factors cannot be transferred as Supabase factors; affected users will need a secure re-enrollment flow. The staged Supabase mode does not yet implement MFA enrollment or MFA-required sign-in challenges, and its legacy /mfa route is intentionally not used.
