@@ -38,7 +38,7 @@ const TABLE_FIELDS = {
 };
 const JSON_FIELDS = {
   card_sets:{cards:'array'}, tournaments:{placement_points:'object'},
-  matches:{seat_colors:'array',host_deck:'any',guest_deck:'any',ally_deck:'any',foe_deck:'any',p5_deck:'any',p6_deck:'any',spectators:'array',game_state:'object'},
+  matches:{seat_colors:'any',host_deck:'any',guest_deck:'any',ally_deck:'any',foe_deck:'any',p5_deck:'any',p6_deck:'any',spectators:'array',game_state:'object'},
   decks:{cards:'array'}, game_maps:{spawns:'array',nodes:'array'},
   match_results:{teammate_emails:'array'}, tournament_entries:{processed_matches:'array'},
 };
@@ -71,8 +71,15 @@ function normalize(entity,row,errors){
   for(const field of TABLE_FIELDS[table]){
     if(row[field]===undefined)continue;
     let value=row[field];
+    if(value==='')continue;
     if(EMAIL_FIELDS.has(field))value=email(value);
-    if(JSON_FIELDS[table]?.[field]){try{value=parseJson(value,JSON_FIELDS[table][field],entity+'.'+field+' ('+row.id+')');}catch(e){errors.push(e.message);continue;}}
+    if(JSON_FIELDS[table]?.[field]){
+      try{
+        value=parseJson(value,JSON_FIELDS[table][field],entity+'.'+field+' ('+row.id+')');
+        if(table==='decks'&&field==='cards'&&value&&!Array.isArray(value)&&typeof value==='object')value=Object.entries(value);
+        if(table==='decks'&&field==='cards'&&!Array.isArray(value))throw new Error(entity+'.cards ('+row.id+') must be a JSON object or array');
+      }catch(e){errors.push(e.message);continue;}
+    }
     if(table==='card_info'&&field==='props'&&typeof value==='string'){try{value=JSON.parse(value);}catch{value=value.split(',').map(x=>x.trim()).filter(Boolean);}}
     if(table==='site_config'&&field==='value'&&typeof value!=='string')value=JSON.stringify(value);
     out[field]=value;
