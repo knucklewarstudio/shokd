@@ -3,8 +3,8 @@ import { cn } from '@/lib/utils';
 /** One integration line in the admin status list. */
 export default function StatusRow({ title, state, details = [], note }) {
   const tone =
-    state === 'ok' ? 'bg-primary' : state === 'checking' ? 'bg-muted-foreground animate-pulse' : 'bg-destructive';
-  const label = state === 'ok' ? 'Connected' : state === 'checking' ? 'Checking' : 'Not connected';
+    state === 'ok' ? 'bg-primary' : state === 'checking' ? 'bg-muted-foreground animate-pulse' : state === 'unknown' ? 'bg-muted-foreground/50' : 'bg-destructive';
+  const label = state === 'ok' ? 'Connected' : state === 'checking' ? 'Checking' : state === 'unknown' ? 'Not verified' : 'Not connected';
 
   return (
     <div className="rounded-xl border border-border/60 bg-background/40 px-3 py-2.5">
@@ -16,7 +16,7 @@ export default function StatusRow({ title, state, details = [], note }) {
         <span
           className={cn(
             'shrink-0 font-mono text-[8.5px] uppercase tracking-[0.16em]',
-            state === 'ok' ? 'text-primary' : state === 'checking' ? 'text-muted-foreground' : 'text-destructive'
+            state === 'ok' ? 'text-primary' : state === 'checking' || state === 'unknown' ? 'text-muted-foreground' : 'text-destructive'
           )}
         >
           {label}
@@ -44,7 +44,7 @@ export default function StatusRow({ title, state, details = [], note }) {
         </dl>
       )}
 
-      {note && <p className="mt-1.5 text-[11px] leading-snug text-destructive">{note}</p>}
+      {note && <p className={cn('mt-1.5 text-[11px] leading-snug', state === 'unknown' ? 'text-muted-foreground' : 'text-destructive')}>{note}</p>}
     </div>
   );
 }

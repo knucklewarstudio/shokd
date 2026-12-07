@@ -33,7 +33,7 @@ const HINTS = {
   maps: 'Paint a Grid: start spaces, special Nodes, then publish it to the launch menu.',
   discord: 'The Shokd bot: card lookup, standings and tournament sign-ups from Discord.',
   pulls: 'Open pull requests on the Shokd repository \u2014 review, merge, close or reopen them.',
-  status: 'Check that GitHub and the Discord bot are connected, and which account and repository they use.',
+  status: 'One place to check GitHub, Supabase, Discord, Base44, email delivery and preview deployment.',
   theme: 'Switch on the site-wide holiday theme and its crate.',
 };
 
