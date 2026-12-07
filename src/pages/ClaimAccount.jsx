@@ -70,9 +70,9 @@ export default function ClaimAccount() {
   return (
     <AuthLayout
       icon={Mail}
-      title={submitted ? "Check your email" : "Claim your existing account"}
+      title={submitted ? (verified ? "Account verified" : "Check your email") : "Claim your existing account"}
       subtitle={submitted
-        ? "Verify the email address to secure your new Shokd login."
+        ? (verified ? "Your Supabase identity is ready for the migration." : "Verify the email address to secure your new Shokd login.")
         : "Use the exact email address associated with your original Shokd account."}
       footer={
         <Link to="/login" className="text-primary font-medium hover:underline">
@@ -84,8 +84,9 @@ export default function ClaimAccount() {
         <div className="space-y-4 text-center">
           <CheckCircle2 className="w-10 h-10 text-primary mx-auto" />
           <p className="text-sm text-foreground">
-            If this address can be registered, Supabase has sent a verification email.
-            Open it to confirm ownership of the address.
+            {verified
+              ? "Your email address is verified and your new Shokd login has been created."
+              : "If this address can be registered, Supabase has sent a verification email. Open it to confirm ownership of the address."}
           </p>
           <p className="text-xs text-muted-foreground">
             Important: use the same email as your old Shokd account. Your collection,
