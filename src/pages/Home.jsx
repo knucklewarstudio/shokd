@@ -1,13 +1,11 @@
 const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
 
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
 import Start from '@/pages/Start';
 import SiteHeader from '@/components/landing/SiteHeader';
 import GridPreview from '@/components/landing/GridPreview';
-import LaunchMenu from '@/components/menu/LaunchMenu';
 import '@/styles/broadcast.css';
 
 const HERO_IMAGE =
@@ -29,7 +27,6 @@ const TICKER = [
 
 export default function Home() {
   const { isAuthenticated } = useAuth();
-  const [playOpen, setPlayOpen] = useState(false);
 
   // Signed-out visitors get the logo start screen; players land in the lobby.
   if (!isAuthenticated) return <Start />;
@@ -38,7 +35,7 @@ export default function Home() {
     <div className="bc-pg">
       <SiteHeader />
 
-      <section className={cn('bc-hero', playOpen && 'bc-hero-open')}>
+      <section className="bc-hero">
         <div className="bc-hbg">
           <img src={HERO_IMAGE} alt="Two glowing home bases facing each other across a dark grid" />
         </div>
@@ -76,15 +73,9 @@ export default function Home() {
                   <Link className="bc-btn bc-p bc-mono" to="/tutorial">
                     New Player Tutorial
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => setPlayOpen((open) => !open)}
-                    aria-expanded={playOpen}
-                    aria-controls="home-play-panel"
-                    className="bc-btn bc-g bc-mono"
-                  >
+                  <Link className="bc-btn bc-g bc-mono" to="/play">
                     Choose your mode &rarr;
-                  </button>
+                  </Link>
                   <Link className="bc-btn bc-g bc-mono" to="/deck">
                     Deck builder &rarr;
                   </Link>
@@ -106,16 +97,11 @@ export default function Home() {
                 </dl>
               </div>
 
-              {playOpen && (
-                <div className="bc-playbar" id="home-play-panel">
-                  <LaunchMenu compact />
-                </div>
-              )}
             </div>
           </div>
         </div>
 
-        {!playOpen && <GridPreview />}
+        <GridPreview />
 
         <div className="bc-ticker">
           <div className="bc-tk">
