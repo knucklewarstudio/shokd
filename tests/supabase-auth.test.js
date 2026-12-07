@@ -46,6 +46,38 @@ test('signup stores username as auth metadata and uses email confirmation redire
   });
 });
 
+test('existing account claim normalizes email and requests verification redirect', async () => {
+  const { client, calls } = createMockClient();
+  const auth = createSupabaseAuth(client);
+  await auth.claimExistingAccount({
+    email: ' Old.Player@Example.com ',
+    password: 'new-password-123',
+    emailRedirectTo: 'https://game.example/claim-account?confirmed=1',
+  });
+  assert.deepEqual(calls[0], {
+    method: 'signUp',
+    args: [{
+      email: 'old.player@example.com',
+      password: 'new-password-123',
+      options: { emailRedirectTo: 'https://game.example/claim-account?confirmed=1' },
+    }],
+  });
+});
+
+test('existing account claim rejects invalid email and weak password before network calls', async () => {
+  const { client, calls } = createMockClient();
+  const auth = createSupabaseAuth(client);
+  await assert.rejects(() => auth.claimExistingAccount({
+    email: 'not-an-email',
+    password: 'new-password-123',
+  }));
+  await assert.rejects(() => auth.claimExistingAccount({
+    email: 'player@example.com',
+    password: 'short',
+  }));
+  assert.equal(calls.length, 0);
+});
+
 test('password login and Google OAuth use Supabase Auth', async () => {
   const { client, calls } = createMockClient();
   const auth = createSupabaseAuth(client);
