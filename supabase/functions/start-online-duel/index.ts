@@ -61,6 +61,7 @@ Deno.serve(async (req: Request) => {
       scenario: match.scenario,
       map: match.map || 'open',
     });
+    state.serverAuthority = 'supabase-v1';
     state.seq = 0;
 
     const { error } = await auth.service.rpc('start_online_duel', {
