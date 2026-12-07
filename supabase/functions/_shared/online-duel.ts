@@ -79,7 +79,7 @@ export function playerState(raw: Record<string, any>, side: 'player' | 'bot') {
   const other = side === 'player' ? 'bot' : 'player';
   const hand = { ...(raw.hand || {}) };
   const deck = { ...(raw.deck || {}) };
-  hand[other] = [];
+  hand[other] = Array.isArray(hand[other]) ? Array(hand[other].length).fill(null) : [];
   deck[other] = Array.isArray(deck[other]) ? Array(deck[other].length).fill(null) : [];
   return { ...raw, hand, deck };
 }
