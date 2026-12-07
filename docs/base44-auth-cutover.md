@@ -214,3 +214,13 @@ The migration and functions are source-code changes only. Do not apply the migra
 - Active Supabase matches use the player-specific Edge Function projection and submit actions through the server-authoritative action endpoint. The board polls the match projection because raw match rows are intentionally not readable from the browser.
 - This UI is selected only when a Supabase Auth session exists. Base44-authenticated players without a Supabase session still follow the existing Base44 lobby path. The Supabase Auth login/claim flow and live account/data migration remain prerequisites before existing players can use this path.
 - No production migration or Edge Function deployment is performed by this UI change.
+
+
+## Existing-player account claim (staged implementation)
+
+- `/claim-account` lets an existing player create a Supabase Auth identity using the exact email address on their legacy Base44 account and a newly chosen password. Base44 passwords cannot be migrated.
+- Supabase email confirmation is requested with a same-app redirect. The browser never receives an admin/service-role key and does not write player progression.
+- The importer already matches imported `PlayerProfile` records to existing Supabase Auth users by normalized email, then upserts the profile under that Auth UUID. Other imported player records retain their normalized email ownership, which is what the existing email-based RLS policies check.
+- The claim screen is deliberately an account-preparation flow, not a live login cutover. The existing Login page and AuthContext remain Base44-backed because most player data and game operations still depend on Base44. A claimed Supabase identity cannot yet be used to enter the production game.
+- The Supabase Auth project currently has no migrated users and its email/SMTP settings are not configured. Email verification and account creation must be tested after SMTP and the application redirect URL are configured in the Supabase dashboard. No live account provisioning or data import is performed by this code change.
+- Players should claim only with the exact email used by their old Shokd account. The migration importer attaches data only when that email matches; it does not transfer data based on username or a client-supplied legacy ID.
