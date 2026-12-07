@@ -94,7 +94,7 @@ const AppRoutes = () => (
     </Route>
     <Route path="/forgot-password" element={<ForgotPassword />} />
     <Route path="/reset-password" element={<ResetPassword />} />
-    <Route path="/mfa" element={<Mfa />} />
+    <Route path="/mfa" element={isSupabaseAuthEnabled ? <Navigate to="/settings" replace /> : <Mfa />} />
     <Route path="/oauth/consent" element={<OAuthConsent />} />
     {/* Legal */}
     <Route path="/legal" element={<Legal />} />
