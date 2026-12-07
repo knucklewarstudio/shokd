@@ -158,6 +158,7 @@ export function errorResponse(error: unknown) {
     INITIAL_GAME_STATE_INVALID: { status: 400, message: 'The server generated an invalid opening state.' },
     ACTION_COMMIT_INPUT_INVALID: { status: 400, message: 'The action request is invalid.' },
     MATCH_STATE_CONFLICT: { status: 409, message: 'The match changed. Refresh the board before acting.' },
+    MATCH_NOT_SERVER_AUTHORITY: { status: 409, message: 'This match was not created by the trusted Supabase game engine.' },
     NEXT_GAME_STATE_INVALID: { status: 400, message: 'The server generated an invalid next state.' },
     MATCH_WINNER_INVALID: { status: 400, message: 'The game engine returned an invalid winner.' },
   };
