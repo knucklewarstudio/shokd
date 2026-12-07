@@ -27,7 +27,7 @@ export default function SupabaseRegister() {
       const {data,error:signupError}=await supabaseAuth.signUp({email,password,username,emailRedirectTo:authRedirectUrl('auth/callback')});
       if(signupError) throw signupError;
       setSent(true);
-      if(data?.session) window.location.assign('/');
+      if(data?.session) window.location.assign(import.meta.env.BASE_URL || '/');
     }catch(err){setError(err.message||'Unable to create your account.');}
     finally{setLoading(false);}
   };
