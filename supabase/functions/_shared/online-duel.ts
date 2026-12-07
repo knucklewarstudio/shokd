@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.120.0';
-import { CARDS, DECK_LIST, registerCards } from '../../../src/game/cards.js';
+import { CARDS, DECK_LIST } from '../../../src/game/cards.js';
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -90,7 +90,7 @@ export async function loadCardCatalog(service: any) {
   );
   if (error) throw error;
   if (Array.isArray(data) && data.length) {
-    registerCards(data.map((row: any) => ({
+    data.forEach((row: any) => {\n      const card = {
       id: row.card_id,
       name: row.name,
       type: row.type,
@@ -124,7 +124,7 @@ export async function validateDeck(service: any, email: string, value: unknown) 
     if (typeof id !== 'string' || !id || seen.has(id) || !Number.isInteger(count) || count < 1 || count > 3) {
       throw new Error('DECK_FORMAT_INVALID');
     }
-    if (!CARDS[id]) throw new Error('DECK_CARD_UNKNOWN');
+    if (!(CARDS as Record<string, any>)[id]) throw new Error('DECK_CARD_UNKNOWN');
     if (!starter.has(id) && !unlocked.has(id)) throw new Error('DECK_CARD_LOCKED');
     seen.add(id);
     total += count;
