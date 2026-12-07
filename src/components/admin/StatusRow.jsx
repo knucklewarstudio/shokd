@@ -44,7 +44,7 @@ export default function StatusRow({ title, state, details = [], note }) {
         </dl>
       )}
 
-      {note && <p className="mt-1.5 text-[11px] leading-snug text-destructive">{note}</p>}
+      {note && <p className={cn('mt-1.5 text-[11px] leading-snug', state === 'unknown' ? 'text-muted-foreground' : 'text-destructive')}>{note}</p>}
     </div>
   );
 }
