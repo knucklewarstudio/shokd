@@ -40,11 +40,11 @@ export function createSupabaseAuth(client) {
     async claimExistingAccount({ email, password, username, emailRedirectTo }) {
       const normalizedEmail = normalizeEmail(email);
       validatePassword(password);
-      const safeUsername = validateUsername(username);
-      const options = {
-        data: { username: safeUsername },
-        ...(emailRedirectTo ? { emailRedirectTo } : {}),
-      };
+      const options = {};
+      if (username !== undefined && username !== null && username !== '') {
+        options.data = { username: validateUsername(username) };
+      }
+      if (emailRedirectTo) options.emailRedirectTo = emailRedirectTo;
       return client.auth.signUp({ email: normalizedEmail, password, options });
     },
 
