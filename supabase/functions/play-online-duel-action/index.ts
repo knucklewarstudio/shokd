@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
     const action = sanitizeAction(body.action, side);
     if (!action) return json({ error: 'The submitted game action is invalid.' }, 400);
 
-    const next = applyAction(state, action as any);
+    const next: Record<string, any> = applyAction(state, action as any) as Record<string, any>;
     if (next === state) return json({ error: 'The game engine rejected that action.' }, 409);
     next.seq = Number(expectedSeq) + 1;
 
