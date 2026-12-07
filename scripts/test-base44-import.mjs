@@ -12,7 +12,7 @@ const temp=await mkdtemp(path.join(os.tmpdir(),'shokd-base44-import-'));
 const input=path.join(temp,'export');
 await mkdir(input,{recursive:true});
 async function write(name,value){await writeFile(path.join(input,name+'.json'),JSON.stringify(value,null,2));}
-async function run(){return spawnSync(process.execPath,[importer,'--input',input],{encoding:'utf8',env:{...process.env,SUPABASE_URL:'',SUPABASE_SERVICE_ROLE_KEY:''}});}
+function run(){return spawnSync(process.execPath,[importer,'--input',input],{encoding:'utf8',env:{...process.env,SUPABASE_URL:'',SUPABASE_SERVICE_ROLE_KEY:''}});}
 try{
   for(const name of entities)await write(name,[]);
   await write('PlayerProfile',[{id:'profile-1',user_email:'PLAYER@EXAMPLE.COM',display_name:'Player',games:3,wins:2,credits:50}]);
