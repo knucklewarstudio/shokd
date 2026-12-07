@@ -90,7 +90,8 @@ export async function loadCardCatalog(service: any) {
   );
   if (error) throw error;
   if (Array.isArray(data) && data.length) {
-    data.forEach((row: any) => {\n      const card = {
+    data.forEach((row: any) => {
+      const card = {
       id: row.card_id,
       name: row.name,
       type: row.type,
