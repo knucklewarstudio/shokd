@@ -175,9 +175,9 @@ async function apply(loaded,profiles){
   const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!url||!key)throw new Error('--apply requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');
   const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
-  const users=await authUsers(client),byEmail=new Map(users.filter(u=>u.email).map(u=>[email(u.email),u]));
+  const users=await authUsers(client),byEmail=new Map(users.filter(u=>u.email&&u.email_confirmed_at).map(u=>[email(u.email),u]));
   const mapped=[];
-  for(const p of profiles){const u=byEmail.get(p.email);if(!u)throw new Error('No existing Supabase Auth user for '+p.email+'; account creation is not automatic');mapped.push({...p,id:u.id});}
+  for(const p of profiles){const u=byEmail.get(p.email);if(!u)throw new Error('No verified Supabase Auth user for '+p.email+'; complete the account claim and email verification before importing player data');mapped.push({...p,id:u.id});}
   await upsert(client,'profiles',mapped,'id');
   const idMaps={};
   for(const table of ORDER){

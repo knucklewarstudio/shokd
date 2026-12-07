@@ -51,6 +51,10 @@ export default function Login() {
           >
             Create one
           </Link>
+          <span className="mx-2 text-muted-foreground">·</span>
+          <Link to="/claim-account" className="text-primary font-medium hover:underline">
+            Existing player? Claim account
+          </Link>
         </>
       }
     >

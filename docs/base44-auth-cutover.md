@@ -214,3 +214,13 @@ The migration and functions are source-code changes only. Do not apply the migra
 - Active Supabase matches use the player-specific Edge Function projection and submit actions through the server-authoritative action endpoint. The board polls the match projection because raw match rows are intentionally not readable from the browser.
 - This UI is selected only when a Supabase Auth session exists. Base44-authenticated players without a Supabase session still follow the existing Base44 lobby path. The Supabase Auth login/claim flow and live account/data migration remain prerequisites before existing players can use this path.
 - No production migration or Edge Function deployment is performed by this UI change.
+
+
+## Existing-player account claim (staged implementation)
+
+- `/claim-account` requires the player to be signed in to their original Base44 account. It uses that authenticated account email (read-only in the form) to create a Supabase Auth identity with a newly chosen password. The confirmation session must match the same email. Base44 passwords cannot be migrated.
+- Supabase email confirmation is requested with a same-app callback at `/claim-account/complete`. The callback is public so it works when the player opens the email on a different device; it only confirms the Supabase session and does not write player data. The browser never receives an admin/service-role key and does not write player progression.
+- The importer matches imported `PlayerProfile` records only to Supabase Auth users with a confirmed email, using normalized email, then upserts the profile under that Auth UUID. Unverified identities stop the import rather than receiving player data. Other imported player records retain their normalized email ownership, which is what the existing email-based RLS policies check.
+- The claim screen is deliberately an account-preparation flow, not a live login cutover. The existing Login page and AuthContext remain Base44-backed because most player data and game operations still depend on Base44. A claimed Supabase identity cannot yet be used to enter the production game.
+- The Supabase Auth project currently has no migrated users and its email/SMTP settings are not configured. Email verification and account creation must be tested after SMTP and the application redirect URL are configured in the Supabase dashboard. No live account provisioning or data import is performed by this code change.
+- Players should claim only with the exact email used by their old Shokd account. The migration importer attaches data only when that email matches; it does not transfer data based on username or a client-supplied legacy ID.
