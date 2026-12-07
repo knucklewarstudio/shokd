@@ -45,7 +45,8 @@ begin
   if not v_match.host_ready or not v_match.guest_ready then
     raise exception using errcode = 'P0001', message = 'PLAYERS_NOT_READY';
   end if;
-  if coalesce(p_game_state->>'mode', '') <> 'online'
+  if coalesce(p_game_state->>'serverAuthority', '') <> 'supabase-v1'
+     or coalesce(p_game_state->>'mode', '') <> 'online'
      or coalesce(p_game_state->>'variant', '') <> v_match.variant
      or coalesce(p_game_state->>'turn', '') <> 'player'
      or p_game_state->>'winner' is not null
@@ -104,6 +105,9 @@ begin
      or v_match.variant not in ('classic', 'control') then
     raise exception using errcode = 'P0001', message = 'MATCH_NOT_ACTIVE';
   end if;
+  if coalesce(v_match.game_state->>'serverAuthority', '') <> 'supabase-v1' then
+    raise exception using errcode = 'P0001', message = 'MATCH_NOT_SERVER_AUTHORITY';
+  end if;
   if v_email is distinct from lower(v_match.host_email)
      and v_email is distinct from lower(v_match.guest_email) then
     raise exception using errcode = '42501', message = 'CALLER_NOT_PARTICIPANT';
@@ -115,6 +119,7 @@ begin
   end if;
   v_next_seq := coalesce((p_next_state->>'seq')::integer, -1);
   if v_next_seq <> p_expected_seq + 1
+     or coalesce(p_next_state->>'serverAuthority', '') <> 'supabase-v1'
      or coalesce(p_next_state->>'mode', '') <> 'online'
      or coalesce(p_next_state->>'variant', '') <> v_match.variant
      or coalesce(p_next_state->>'turn', '') not in ('player', 'bot')
