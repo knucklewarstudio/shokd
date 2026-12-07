@@ -1,5 +1,5 @@
 import { createGame } from '../../../src/game/engine.js';
-import { mapFromRecord, setCustomMaps } from '../../../src/game/mapStore.js';
+import { mapFromRecord } from '../../../src/game/mapStore.js';
 import { SCENARIO_IDS } from '../../../src/game/scenarios.js';
 import { authenticate, corsHeaders, json, readBody, UUID, DUEL_VARIANTS, loadCardCatalog, validateDeck, getMatch, playerState, publicMatch, errorResponse } from '../_shared/online-duel.ts';
 
@@ -39,6 +39,7 @@ Deno.serve(async (req: Request) => {
     if ((profiles || []).length !== 2) throw new Error('MATCH_PARTICIPANTS_INVALID');
 
     if (!SCENARIO_IDS.includes(match.scenario)) throw new Error('MATCH_SCENARIO_INVALID');
+    let customMap = null;
     if (!['open', 'killbox'].includes(match.map)) {
       const { data: mapRow, error: mapError } = await auth.service.from('game_maps')
         .select('*').eq('key', match.map).eq('is_active', true).maybeSingle();
@@ -50,7 +51,7 @@ Deno.serve(async (req: Request) => {
         spawns: JSON.stringify(mapRow.spawns || []),
       });
       if (!normalizedMap) throw new Error('MATCH_MAP_INVALID');
-      setCustomMaps([normalizedMap]);
+      customMap = normalizedMap;
     }
 
     const state: Record<string, any> = createGame({
@@ -61,6 +62,7 @@ Deno.serve(async (req: Request) => {
       names: { player: match.host_name || 'Player 1', bot: match.guest_name || 'Player 2' },
       scenario: match.scenario,
       map: match.map || 'open',
+      mapDef: customMap || undefined,
     });
     state.serverAuthority = 'supabase-v1';
     state.seq = 0;
