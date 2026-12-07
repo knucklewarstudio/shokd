@@ -33,8 +33,12 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Type-check tournament result Edge Function
-        run: deno check supabase/functions/record-tournament-result/index.ts
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check supabase/functions/leaderboard/index.ts
+          deno check supabase/functions/admin-accounts/index.ts
+          deno check supabase/functions/record-tournament-result/index.ts
+          deno check supabase/functions/delete-account/index.ts
 
       - name: Start local Supabase
         run: supabase start -x studio,imgproxy
