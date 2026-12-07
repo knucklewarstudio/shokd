@@ -17,7 +17,9 @@ export default function SupabaseAuthCallback(){
    if(!active)return;setEmail(data.user.email||'');setStatus('success');setMessage('Your email is verified and your Shokd login is ready.');
    const destination=params.get('flow')==='recovery'
      ? ((import.meta.env.BASE_URL||'/').replace(/\\/?$/, '/')+'reset-password')
-     : resolveAuthReturnTo(params.get('returnTo'),import.meta.env.BASE_URL||'/');
+     : !data.user.user_metadata?.username
+       ? ((import.meta.env.BASE_URL||'/').replace(/\\/?$/, '/')+'complete-profile')
+       : resolveAuthReturnTo(params.get('returnTo'),import.meta.env.BASE_URL||'/');
    window.setTimeout(()=>{if(active)window.location.assign(destination);},1200);
  }catch(error){if(!active)return;setStatus('error');setMessage(error.message||'Unable to complete sign-in.');}};
  finish();return()=>{active=false;};},[params]);
