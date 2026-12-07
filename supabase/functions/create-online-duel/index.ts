@@ -31,7 +31,9 @@ Deno.serve(async (req: Request) => {
       if (!mapRow) return json({ error: 'That map is unavailable.' }, 400);
     }
 
-    const { data: profile, error: profileError } = await auth.service.from('profiles').select('display_name').eq('id', auth.user.id).maybeSingle();\n    if (profileError) throw profileError;\n    if (!profile) return json({ error: 'The signed-in account does not have a player profile.' }, 403);
+    const { data: profile, error: profileError } = await auth.service.from('profiles').select('display_name').eq('id', auth.user.id).maybeSingle();
+    if (profileError) throw profileError;
+    if (!profile) return json({ error: 'The signed-in account does not have a player profile.' }, 403);
     const hostName = profile?.display_name || auth.user.user_metadata?.full_name || auth.email.split('@')[0];
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const { data, error } = await auth.service.from('matches').insert({
