@@ -89,9 +89,10 @@ export async function loadCardCatalog(service: any) {
     'card_id,name,type,cost,amp,cap,bonus,props,text,set,effect,amount,short',
   );
   if (error) throw error;
-  if (Array.isArray(data) && data.length) {
-    data.forEach((row: any) => {
-      const card = {
+  if (!Array.isArray(data)) return;
+
+  data.forEach((row: any) => {
+    const card: Record<string, any> = {
       id: row.card_id,
       name: row.name,
       type: row.type,
@@ -105,8 +106,11 @@ export async function loadCardCatalog(service: any) {
       effect: row.effect || undefined,
       amount: row.amount == null ? undefined : Number(row.amount),
       short: row.short || '',
-    })));
-  }
+    };
+    if (typeof card.id === 'string' && card.id) {
+      (CARDS as Record<string, any>)[card.id] = card;
+    }
+  });
 }
 
 export async function validateDeck(service: any, email: string, value: unknown) {
