@@ -27,18 +27,18 @@ export default function ClaimAccount() {
     if (searchParams.get("confirmed") !== "1") return undefined;
     let active = true;
     const { data: { subscription } } = supabaseAuth.onAuthStateChange((_event, session) => {
-      if (active && session?.user) {
+      if (active && session?.user?.email?.toLowerCase() === user?.email?.toLowerCase()) {
         setVerified(true);
         setSubmitted(true);
       }
     });
     supabaseAuth.getUser().then(({ data, error: userError }) => {
       if (!active) return;
-      if (data?.user) {
+      if (data?.user?.email?.toLowerCase() === user?.email?.toLowerCase()) {
         setVerified(true);
         setSubmitted(true);
-      } else if (userError) {
-        setError("We could not verify this session. Please open the confirmation link again.");
+      } else if (userError || data?.user) {
+        setError("The verified email must match the email on your original Shokd account.");
       }
     });
     return () => {
