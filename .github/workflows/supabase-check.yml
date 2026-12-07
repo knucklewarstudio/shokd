@@ -32,6 +32,19 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install app dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Test and validate the frontend
+        run: |
+          npm test
+          npm run build
+          npm run lint
+          npm run typecheck
+        env:
+          GITHUB_PAGES: 'true'
+          VITE_BASE44_APP_ID: '6b04f369028ba01e337d2ab5'
+
       - name: Check migration importer syntax and dry-run safety
         run: |
           node --check scripts/import-base44-export.mjs
