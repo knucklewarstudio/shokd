@@ -1,5 +1,5 @@
 import { applyAction } from '../../../src/game/engine.js';
-import { authenticate, corsHeaders, json, readBody, UUID, getMatch, playerState, publicMatch, errorResponse } from '../_shared/online-duel.ts';
+import { authenticate, corsHeaders, json, readBody, UUID, loadCardCatalog, getMatch, playerState, publicMatch, errorResponse } from '../_shared/online-duel.ts';
 
 function sanitizeAction(raw: unknown, side: 'player' | 'bot') {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -61,6 +61,7 @@ Deno.serve(async (req: Request) => {
     if (state.serverAuthority !== 'supabase-v1') throw new Error('MATCH_NOT_SERVER_AUTHORITY');
     if (Number(state.seq || 0) !== expectedSeq) throw new Error('MATCH_STATE_CONFLICT');
     if (state.turn !== side) throw new Error('NOT_YOUR_TURN');
+    await loadCardCatalog(auth.service);
     const action = sanitizeAction(body.action, side);
     if (!action) return json({ error: 'The submitted game action is invalid.' }, 400);
 
