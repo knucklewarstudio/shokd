@@ -23,7 +23,7 @@ try{
   await write('LobbyInvite',[{id:'li-1',from_email:'player@example.com',to_email:'other@example.com',match_id:'m-1',match_code:'ABCD'}]);
   await write('ChatMessage',[{id:'cm-1',match_id:'m-1',author_email:'player@example.com',body:'hello'}]);
   let result=run();
-  assert.equal(result.status,0,String(result.error||'')+'\\n'+result.stderr+'\\n'+result.stdout);
+  assert.equal(result.status,0,String(result.error||'')+'\n'+result.stderr+'\n'+result.stdout);
   assert.match(result.stdout,/"mode": "DRY RUN"/);
   assert.match(result.stdout,/"profiles": 1/);
   assert.match(result.stdout,/"CardSet": 1/);
@@ -45,14 +45,14 @@ try{
   for(const name of entities){
     if(name==='Tournament'||name==='TournamentEntry')continue;
     const headers=name==='PlayerProfile'?'id,user_email,display_name':'id';
-    await writeFile(path.join(csvInput,name+'_export.csv'),headers+'\\n');
+    await writeFile(path.join(csvInput,name+'_export.csv'),headers+'\n');
   }
-  await writeFile(path.join(csvInput,'PlayerProfile_export.csv'),'id,user_email,display_name\\np-csv,player@example.com,CSV Player\\n');
-  await writeFile(path.join(csvInput,'Deck_export.csv'),'id,name,owner_email,cards,is_active\\nd-csv,CSV Deck,player@example.com,"{""livewire"":3,""earthwire"":2}",true\\n');
-  await writeFile(path.join(csvInput,'Match_export.csv'),'id,seat_colors\\nm-csv,"{}"\\n');
-  await writeFile(path.join(csvInput,'MatchResult_export.csv'),'id,player_email,won,mode,variant,scenario,difficulty,turns,units_destroyed,teammate_emails\\nr-csv,player@example.com,true,solo,classic,standard,normal,4,,\\n');
+  await writeFile(path.join(csvInput,'PlayerProfile_export.csv'),'id,user_email,display_name\np-csv,player@example.com,CSV Player\n');
+  await writeFile(path.join(csvInput,'Deck_export.csv'),'id,name,owner_email,cards,is_active\nd-csv,CSV Deck,player@example.com,"{""livewire"":3,""earthwire"":2}",true\n');
+  await writeFile(path.join(csvInput,'Match_export.csv'),'id,seat_colors\nm-csv,"{}"\n');
+  await writeFile(path.join(csvInput,'MatchResult_export.csv'),'id,player_email,won,mode,variant,scenario,difficulty,turns,units_destroyed,teammate_emails\nr-csv,player@example.com,true,solo,classic,standard,normal,4,,\n');
   result=spawnSync(process.execPath,[importer,'--input',csvInput],{encoding:'utf8',env:{...process.env,SUPABASE_URL:'',SUPABASE_SERVICE_ROLE_KEY:''}});
-  assert.equal(result.status,0,String(result.error||'')+'\\n'+result.stderr+'\\n'+result.stdout);
+  assert.equal(result.status,0,String(result.error||'')+'\n'+result.stderr+'\n'+result.stdout);
   assert.match(result.stdout,/"mode": "DRY RUN"/);
   assert.match(result.stdout,/"PlayerProfile": 1/);
   assert.match(result.stdout,/"Deck": 1/);
@@ -60,7 +60,7 @@ try{
   assert.match(result.stdout,/"MatchResult": 1/);
   assert.match(result.stdout,/"Tournament": 0/);
   assert.match(result.stdout,/"TournamentEntry": 0/);
-  process.stdout.write('Base44 migration dry-run tests passed (JSON fixtures, CSV exports, optional empty tournament entities, malformed JSON, and missing FK).\\n');
+  process.stdout.write('Base44 migration dry-run tests passed (JSON fixtures, CSV exports, optional empty tournament entities, malformed JSON, and missing FK).\n');
 } finally {
   await rm(temp,{recursive:true,force:true});
 }
