@@ -11,6 +11,8 @@ on:
     branches: [main]
     paths:
       - "supabase/**"
+      - "scripts/**"
+      - "docs/base44-supabase-migration.md"
       - ".github/workflows/supabase-check.yml"
 
 permissions:
