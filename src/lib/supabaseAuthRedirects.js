@@ -20,6 +20,7 @@ export function authRedirectUrl(path, returnTo) {
 export function resolveAuthReturnTo(value, baseUrl = '/') {
   const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
   if (!value) return base;
+  if (typeof value !== 'string' || value.includes('\\\\')) return base;
   try {
     const origin = 'https://shokd.invalid';
     const url = new URL(value, origin);
