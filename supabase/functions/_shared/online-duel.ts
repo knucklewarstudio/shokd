@@ -119,7 +119,7 @@ export async function validateDeck(service: any, email: string, value: unknown) 
   const seen = new Set<string>();
   let total = 0;
   const starter = new Set(DECK_LIST.map(([id]) => id));
-  const { data: unlocks, error } = await service.from('card_unlocks').select('card_id').ilike('user_email', email);
+  const { data: unlocks, error } = await service.from('card_unlocks').select('card_id').eq('user_email', email);
   if (error) throw error;
   const unlocked = new Set((unlocks || []).map((row: any) => row.card_id));
   for (const entry of value) {
