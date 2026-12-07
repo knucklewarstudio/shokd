@@ -1,4 +1,4 @@
-import { effectById } from './mapEffects';
+import { effectById } from './mapEffects.js';
 
 /** The two maps that ship with the game. Custom maps are added by the admin panel. */
 export const BUILTIN_MAPS = [
