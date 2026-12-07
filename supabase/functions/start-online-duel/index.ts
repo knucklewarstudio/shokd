@@ -4,6 +4,7 @@ import { SCENARIO_IDS } from '../../../src/game/scenarios.js';
 import { authenticate, corsHeaders, json, readBody, UUID, DUEL_VARIANTS, loadCardCatalog, validateDeck, getMatch, playerState, publicMatch, errorResponse } from '../_shared/online-duel.ts';
 
 function parseStoredDeck(raw: unknown) {
+  if (Array.isArray(raw)) return raw;
   if (typeof raw !== 'string') throw new Error('DECK_FORMAT_INVALID');
   try { return JSON.parse(raw); } catch { throw new Error('DECK_FORMAT_INVALID'); }
 }
