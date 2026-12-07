@@ -262,12 +262,12 @@ export default function MatchSetup({ prefs, deckSize, isAuthenticated, onStart, 
             <StepHeader step={3} title="Configure the match" subtitle="Set the Grid dimensions, turn clock, and practice opponent before launching." />
             <div className="grid gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
               <div className="space-y-6 rounded-xl border border-border/70 bg-card/40 p-5 sm:p-6">
-                <div>
-                  <div className="mb-3 flex items-center justify-between"><h2 className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Board size</h2>{fixedMapSize && <span className="font-mono text-[8px] text-muted-foreground">Map locked</span>}</div>
+                {!fixedMapSize && <div>
+                  <h2 className="mb-3 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Board size</h2>
                   <div className="flex flex-wrap gap-2">
                     {BOARD_SIZES.map((size) => <Choice key={size} selected={local.size === size} onClick={() => setLocal((current) => ({ ...current, size }))} className="min-w-[76px] text-center">{size} × {size}</Choice>)}
                   </div>
-                </div>
+                </div>}
                 <div>
                   <h2 className="mb-3 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Turn timer</h2>
                   <div className="flex flex-wrap gap-2">
