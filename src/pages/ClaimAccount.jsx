@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Loader2, Lock, Mail } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import { Button } from "@/components/ui/button";
@@ -10,8 +10,6 @@ import { useAuth } from "@/lib/AuthContext";
 
 export default function ClaimAccount() {
   const { user } = useAuth();
-  const [searchParams] = useSearchParams();
-  const [verified, setVerified] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -23,29 +21,7 @@ export default function ClaimAccount() {
     if (user?.email) setEmail(user.email.trim().toLowerCase());
   }, [user?.email]);
 
-  useEffect(() => {
-    if (searchParams.get("confirmed") !== "1") return undefined;
-    let active = true;
-    const { data: { subscription } } = supabaseAuth.onAuthStateChange((_event, session) => {
-      if (active && session?.user?.email?.toLowerCase() === user?.email?.toLowerCase()) {
-        setVerified(true);
-        setSubmitted(true);
-      }
-    });
-    supabaseAuth.getUser().then(({ data, error: userError }) => {
-      if (!active) return;
-      if (data?.user?.email?.toLowerCase() === user?.email?.toLowerCase()) {
-        setVerified(true);
-        setSubmitted(true);
-      } else if (userError || data?.user) {
-        setError("The verified email must match the email on your original Shokd account.");
-      }
-    });
-    return () => {
-      active = false;
-      subscription?.unsubscribe();
-    };
-  }, [searchParams]);
+
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -58,7 +34,7 @@ export default function ClaimAccount() {
 
     setLoading(true);
     try {
-      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}claim-account?confirmed=1`;
+      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}claim-account/complete`;
       if (!user?.email || email !== user.email.trim().toLowerCase()) {
         throw new Error("Sign in to your original Shokd account before claiming it.");
       }
@@ -79,7 +55,7 @@ export default function ClaimAccount() {
   return (
     <AuthLayout
       icon={Mail}
-      title={submitted ? (verified ? "Account verified" : "Check your email") : "Claim your existing account"}
+      title={submitted ? "Check your email" : "Claim your existing account"}
       subtitle={submitted
         ? (verified ? "Your Supabase identity is ready for the migration." : "Verify the email address to secure your new Shokd login.")
         : "Sign in to your original Shokd account first. Its email will be used automatically."}
