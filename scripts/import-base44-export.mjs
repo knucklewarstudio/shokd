@@ -192,7 +192,7 @@ async function main(){
   if(a.help||!a.input){process.stdout.write('Usage: node scripts/import-base44-export.mjs --input <export-directory> [--apply]\nDry-run is default; --apply requires service-role credentials.\n');if(!a.input)process.exitCode=1;return;}
   const{loaded,errors}=await load(a.input),profiles=buildProfiles(loaded.PlayerProfile,[],errors);validateRelations(loaded,errors);
   const summary={};for(const[k,v]of Object.entries(loaded))summary[k]=v.length;summary.profiles=profiles.length;
-  const report={mode:a.apply?'APPLY':'DRY RUN',summary,totalRows:Object.values(summary).reduce((x,y)=>x+y,0),errors};
+  const report={mode:a.apply?'APPLY':'DRY RUN',summary,totalRows:Object.values(loaded).reduce((total,rows)=>total+rows.length,0),errors};
   if(errors.length){process.stderr.write(JSON.stringify(report,null,2)+'\n');process.exitCode=2;return;}
   if(a.apply){report.result=await apply(loaded,profiles);report.note='Only existing Auth users are matched. Passwords are not migrated and no Auth users are created.';}
   else{report.authAccountCheck='Skipped; dry-run makes no network calls or writes';report.nextStep='Resolve all validation issues, review counts, back up the database, and obtain explicit approval before --apply.';}
