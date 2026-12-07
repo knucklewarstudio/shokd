@@ -16,7 +16,8 @@ export default function SupabaseRegister() {
   const [confirm,setConfirm]=useState('');
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(false);
-  const [sent,setSent]=useState(false);\n  const [resending,setResending]=useState(false);
+  const [sent,setSent]=useState(false);
+  const [resending,setResending]=useState(false);
 
   const submit=async(event)=>{
     event.preventDefault();setError('');
