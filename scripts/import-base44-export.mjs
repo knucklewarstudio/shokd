@@ -3,7 +3,8 @@
  * Base44 -> Supabase migration utility.
  * Dry-run is the default and never contacts Supabase. Writes require --apply,
  * SUPABASE_URL, and SUPABASE_SERVICE_ROLE_KEY. Never commit the service key.
- * Input: one JSON file per Base44 entity, named <Entity>.json.
+ * Input: one JSON or CSV file per game-data entity, named <Entity>.json or <Entity>_export.csv.
+ * Base44 built-in auth accounts are intentionally handled separately from game data.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -80,15 +81,53 @@ function normalize(entity,row,errors){
   if(created)out.created_at=created;if(updated)out.updated_at=updated;
   return out;
 }
+function parseCsv(text,file){
+  const source=text.replace(/^\\uFEFF/,'');
+  if(!source.trim())return[];
+  const rows=[];let row=[],field='',quoted=false;
+  for(let i=0;i<source.length;i++){
+    const ch=source[i];
+    if(quoted){
+      if(ch==='"'&&source[i+1]==='"'){field+='"';i++;}
+      else if(ch==='"')quoted=false;
+      else field+=ch;
+    }else if(ch==='"'){quoted=true;}
+    else if(ch===','){row.push(field);field='';}
+    else if(ch==='\\n'||ch==='\\r'){
+      if(ch==='\\r'&&source[i+1]==='\\n')i++;
+      row.push(field);field='';
+      if(row.some(value=>value!==''))rows.push(row);
+      row=[];
+    }else field+=ch;
+  }
+  if(quoted)throw new Error(file+' contains an unterminated quoted CSV field');
+  if(field!==''||row.length){row.push(field);if(row.some(value=>value!==''))rows.push(row);}
+  if(!rows.length)return[];
+  const headers=rows.shift().map(value=>value.trim());
+  if(headers.some(value=>!value))throw new Error(file+' contains an empty column name');
+  return rows.map((values,index)=>{
+    if(values.length!==headers.length)throw new Error(file+' row '+(index+2)+' has '+values.length+' fields; expected '+headers.length);
+    return Object.fromEntries(headers.map((header,i)=>[header,values[i]]));
+  });
+}
 async function readEntity(dir,name,errors){
-  try{return rowsFrom(JSON.parse(await fs.readFile(path.join(dir,name+'.json'),'utf8')),name+'.json');}
-  catch(e){if(e.code==='ENOENT')errors.push('Missing required export file: '+name+'.json');else errors.push(e.message);return[];}
+  for(const file of [name+'.json',name+'_export.csv',name+'.csv']){
+    try{
+      const content=await fs.readFile(path.join(dir,file),'utf8');
+      return file.endsWith('.json')?rowsFrom(JSON.parse(content),file):parseCsv(content,file);
+    }catch(e){
+      if(e.code==='ENOENT')continue;
+      errors.push(e.message);return[];
+    }
+  }
+  if(name==='Tournament'||name==='TournamentEntry')return[];
+  errors.push('Missing required export file: '+name+'.json or '+name+'_export.csv');
+  return[];
 }
 async function load(dir){
   const loaded={},errors=[];
   for(const entity of Object.keys(ENTITY_TABLES)){const raw=await readEntity(dir,entity,errors);loaded[entity]=raw.map(r=>normalize(entity,r,errors)).filter(Boolean);}
   loaded.PlayerProfile=await readEntity(dir,'PlayerProfile',errors);
-  loaded.User=await readEntity(dir,'User',errors);
   return{loaded,errors};
 }
 function buildProfiles(playerProfiles,users,errors){
@@ -151,7 +190,7 @@ async function apply(loaded,profiles){
 async function main(){
   const a=parseArgs(process.argv.slice(2));
   if(a.help||!a.input){process.stdout.write('Usage: node scripts/import-base44-export.mjs --input <export-directory> [--apply]\nDry-run is default; --apply requires service-role credentials.\n');if(!a.input)process.exitCode=1;return;}
-  const{loaded,errors}=await load(a.input),profiles=buildProfiles(loaded.PlayerProfile,loaded.User,errors);validateRelations(loaded,errors);
+  const{loaded,errors}=await load(a.input),profiles=buildProfiles(loaded.PlayerProfile,[],errors);validateRelations(loaded,errors);
   const summary={};for(const[k,v]of Object.entries(loaded))summary[k]=v.length;summary.profiles=profiles.length;
   const report={mode:a.apply?'APPLY':'DRY RUN',summary,totalRows:Object.values(summary).reduce((x,y)=>x+y,0),errors};
   if(errors.length){process.stderr.write(JSON.stringify(report,null,2)+'\n');process.exitCode=2;return;}
