@@ -15,7 +15,9 @@ export default function SupabaseAuthCallback(){
    if(!data.user)throw new Error('The confirmation link is invalid, expired, or already used. Request a new email and try again.');
    if(!data.user.email_confirmed_at)throw new Error('Your email is not confirmed yet. Open the confirmation link from your inbox.');
    if(!active)return;setEmail(data.user.email||'');setStatus('success');setMessage('Your email is verified and your Shokd login is ready.');
-   const destination=resolveAuthReturnTo(params.get('returnTo'),import.meta.env.BASE_URL||'/');
+   const destination=params.get('flow')==='recovery'
+     ? ((import.meta.env.BASE_URL||'/').replace(/\\/?$/, '/')+'reset-password')
+     : resolveAuthReturnTo(params.get('returnTo'),import.meta.env.BASE_URL||'/');
    window.setTimeout(()=>{if(active)window.location.assign(destination);},1200);
  }catch(error){if(!active)return;setStatus('error');setMessage(error.message||'Unable to complete sign-in.');}};
  finish();return()=>{active=false;};},[params]);
