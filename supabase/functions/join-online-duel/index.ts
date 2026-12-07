@@ -34,7 +34,7 @@ Deno.serve(async (req: Request) => {
     }).eq('id', found.id).eq('status', 'waiting').is('guest_email', null).select('*').maybeSingle();
     if (error) throw error;
     if (!data) return json({ error: 'Another player took that seat. Refresh and try another lobby.' }, 409);
-    return json({ match: publicMatch(data) });
+    return json({ match: publicMatch(data), side: 'bot' });
   } catch (error) {
     const mapped = errorResponse(error);
     if (mapped) return mapped;
