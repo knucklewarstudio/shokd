@@ -1,10 +1,10 @@
-import { CARDS, DECK_LIST } from './cards';
-import { DEFAULT_SCENARIO, SCENARIO_IDS, scenarioById } from './scenarios';
-import { BOARD_SIZES, CONTROL_TARGET, VARIANTS } from './modes';
-import { defaultColors } from './palette';
-import { effectById, isWormholeEffect } from './mapEffects';
-import { mapById } from './mapStore';
-import { playSfx } from './sfx';
+import { CARDS, DECK_LIST } from './cards.js';
+import { DEFAULT_SCENARIO, SCENARIO_IDS, scenarioById } from './scenarios.js';
+import { BOARD_SIZES, CONTROL_TARGET, VARIANTS } from './modes.js';
+import { defaultColors } from './palette.js';
+import { effectById, isWormholeEffect } from './mapEffects.js';
+import { mapById } from './mapStore.js';
+let playSfx = () => {};\n\n/** Attach browser audio without making the game rules depend on browser APIs. */\nexport function setEngineSfxPlayer(player) {\n  playSfx = typeof player === 'function' ? player : () => {};\n}
 
 export const SIZE = 9;
 export const TEAM_SIZE = 13;
