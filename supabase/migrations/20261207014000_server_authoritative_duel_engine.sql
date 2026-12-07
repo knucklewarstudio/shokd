@@ -85,7 +85,8 @@ declare
   v_winner_email text;
 begin
   if p_match_id is null or p_user_id is null or p_expected_seq is null
-     or p_expected_seq < 0 or p_next_state is null\n     or jsonb_typeof(p_next_state) is distinct from 'object' then
+     or p_expected_seq < 0 or p_next_state is null
+     or jsonb_typeof(p_next_state) is distinct from 'object' then
     raise exception using errcode = '22023', message = 'ACTION_COMMIT_INPUT_INVALID';
   end if;
 
