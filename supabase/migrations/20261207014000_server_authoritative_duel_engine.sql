@@ -160,4 +160,5 @@ grant execute on function public.commit_online_duel_action(uuid, uuid, integer, 
 -- A participant SELECT policy on the raw row would expose both players' hands
 -- and draw-pile order inside game_state. All match reads/writes now go through
 -- authenticated Edge Functions that return a player-specific projection.
-revoke select, insert, update, delete on public.matches from anon, authenticated;
+revoke select, insert, update, delete on public.matches from PUBLIC, anon, authenticated;
+grant select, insert, update, delete on public.matches to service_role;
