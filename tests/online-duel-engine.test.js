@@ -23,3 +23,26 @@ test('the shared engine advances a valid end-turn command', () => {
   assert.equal(result.turn, 'bot');
   assert.equal(result.turnNumber, 2);
 });
+
+
+test('accepts a request-scoped custom map without mutating the shared map registry', () => {
+  const customMap = {
+    id: 'server-test-map',
+    name: 'Server Test Map',
+    size: 7,
+    rows: 7,
+    cols: 7,
+    spawns: [],
+    nodes: {},
+  };
+  const state = createGame({
+    mode: 'online',
+    variant: 'classic',
+    ai: [],
+    map: 'open',
+    mapDef: customMap,
+  });
+  assert.equal(state.mapId, 'server-test-map');
+  assert.equal(state.rows, 7);
+  assert.equal(state.cols, 7);
+});

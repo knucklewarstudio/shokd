@@ -42,8 +42,8 @@ test('starts, reads, readies, and submits only the requested match command', asy
 test('rejects invalid match IDs and action sequence values before invoking functions', async () => {
   const { client, calls } = clientStub();
   const api = createSupabaseOnlineDuel(client);
-  await assert.rejects(() => api.startMatch('bad-id'), /valid match ID/);
-  await assert.rejects(() => api.submitAction('123e4567-e89b-42d3-a456-426614174000', {}, -1), /expected sequence/);
+  assert.throws(() => api.startMatch('bad-id'), /valid match ID/);
+  assert.throws(() => api.submitAction('123e4567-e89b-42d3-a456-426614174000', {}, -1), /expected sequence/);
   assert.deepEqual(calls, []);
 });
 

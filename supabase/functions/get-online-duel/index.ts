@@ -26,7 +26,7 @@ Deno.serve(async (req: Request) => {
       });
       if (resultError) console.error('Finished duel stat retry failed:', resultError);
     }
-    const state = match.game_state && typeof match.game_state === 'object'
+    const state = match.game_state?.serverAuthority === 'supabase-v1'
       ? playerState(match.game_state, side)
       : null;
     return json({ match: publicMatch(match), side, state });

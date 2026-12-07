@@ -304,7 +304,7 @@ export function createGame(setup = {}) {
   const difficulty = DIFFICULTIES.includes(cfg.difficulty) ? cfg.difficulty : 'normal';
   const scenarioId = SCENARIO_IDS.includes(cfg.scenario) ? cfg.scenario : DEFAULT_SCENARIO;
   const scenario = scenarioById(scenarioId);
-  const mapDef = mapById(cfg.map || 'open');
+  const mapDef = cfg.mapDef || mapById(cfg.map || 'open');
   const mapId = mapDef.id;
   const playerCount =
     variant === 'assassins'
