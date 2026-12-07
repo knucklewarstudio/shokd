@@ -58,3 +58,23 @@ test('requires a signed-in Supabase user and propagates errors', async () => {
 test('requires Auth and Functions capabilities on construction', () => {
   assert.throws(() => createSupabaseOnlineDuel({}), /Supabase client/);
 });
+
+
+test('lists public open duels and resumes a seated match by code', async () => {
+  const { client, calls } = clientStub({ invokeResult: { data: { matches: [{ id: 'match-1' }] }, error: null } });
+  const api = createSupabaseOnlineDuel(client);
+  assert.deepEqual(await api.listOpenLobbies(), [{ id: 'match-1' }]);
+  await api.getMatchByCode('ABCDE');
+  assert.deepEqual(calls, [
+    ['list-open-online-duels', { body: {} }],
+    ['get-online-duel-by-code', { body: { code: 'ABCDE' } }],
+  ]);
+  assert.throws(() => api.getMatchByCode('bad'), /five-character lobby code/);
+});
+
+test('exposes the authenticated Supabase user without invoking an Edge Function', async () => {
+  const { client, calls } = clientStub({ user: { id: 'user-7', email: 'player@example.com' } });
+  const api = createSupabaseOnlineDuel(client);
+  assert.deepEqual(await api.getUser(), { id: 'user-7', email: 'player@example.com' });
+  assert.deepEqual(calls, []);
+});
