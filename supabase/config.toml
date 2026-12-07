@@ -14,3 +14,21 @@ enabled = true
 
 [functions.record-online-duel-result]
 verify_jwt = true
+
+[functions.create-online-duel]
+verify_jwt = true
+
+[functions.join-online-duel]
+verify_jwt = true
+
+[functions.set-online-duel-ready]
+verify_jwt = true
+
+[functions.start-online-duel]
+verify_jwt = true
+
+[functions.play-online-duel-action]
+verify_jwt = true
+
+[functions.get-online-duel]
+verify_jwt = true
