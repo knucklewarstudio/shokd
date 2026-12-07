@@ -1,4 +1,4 @@
-import { CARDS, CARD_LIBRARY, DECK_LIST } from './cards';
+import { CARDS, CARD_LIBRARY, DECK_LIST } from './cards.js';
 
 const STORAGE_KEY = 'shokd.deck.v1';
 
