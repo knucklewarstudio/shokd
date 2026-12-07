@@ -203,4 +203,6 @@ The next migration slice adds a Supabase-owned online duel path for two human pl
 - The browser adapter is isolated in src/game/supabaseOnlineDuel.js; it is not wired into the active Base44 lobby/game flow.
 - This first server engine slice intentionally supports human 1v1 Classic and Control only. Teams, Assassins, FFA, bot seats, spectators, and tournament match creation are not enabled by these endpoints.
 
+A serverAuthority marker is required for match actions and result recording, so imported or legacy client-written match rows cannot be used to award trusted Supabase stats. The original result ledger function is moved into the private schema behind a guarded public wrapper.
+
 The migration and functions are source-code changes only. Do not apply the migration or deploy the functions to the production Supabase project until the PR has been reviewed and the frontend cutover is planned. The live game remains on Base44.
