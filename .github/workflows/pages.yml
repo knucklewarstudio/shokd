@@ -37,6 +37,7 @@ jobs:
         env:
           GITHUB_PAGES: 'true'
           VITE_BASE44_APP_ID: '6b04f369028ba01e337d2ab5'
+          VITE_AUTH_PROVIDER: 'supabase'
 
       - name: Lint source
         run: npm run lint
