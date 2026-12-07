@@ -1,3 +1,10 @@
+import SupabaseResetPassword from '@/pages/SupabaseResetPassword';
+import { isSupabaseAuthEnabled } from '@/lib/supabaseAuthRedirects';
+
+export default function ResetPassword() {
+  return isSupabaseAuthEnabled ? <SupabaseResetPassword /> : <Base44ResetPassword />;
+}
+
 import React, { useState } from "react";
 import db from '@/api/base44Client';
 import { Link, useSearchParams } from "react-router-dom";
@@ -8,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Lock, Loader2, AlertTriangle } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 
-export default function ResetPassword() {
+function Base44ResetPassword() {
   const [searchParams] = useSearchParams();
   const resetToken = searchParams.get("token");
 
