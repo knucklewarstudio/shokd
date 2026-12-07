@@ -116,7 +116,14 @@ export default function Play() {
       ? 'Free-for-all'
       : 'Practice Bot';
 
-  // A Supabase session enables the server-authoritative duel path independently of legacy Base44 auth.\n  useEffect(() => {\n    let active = true;\n    supabaseOnlineDuel.getUser().then((next) => { if (active) setSupabaseUser(next); }).catch(() => { if (active) setSupabaseUser(null); });\n    return () => { active = false; };\n  }, []);\n\n  // Account preferences set the defaults on the New match screen.
+  // A Supabase session enables the server-authoritative duel path independently of legacy Base44 auth.
+  useEffect(() => {
+    let active = true;
+    supabaseOnlineDuel.getUser().then((next) => { if (active) setSupabaseUser(next); }).catch(() => { if (active) setSupabaseUser(null); });
+    return () => { active = false; };
+  }, []);
+
+  // Account preferences set the defaults on the New match screen.
   useEffect(() => {
     if (!isAuthenticated) return;
     let cancelled = false;
@@ -209,7 +216,11 @@ export default function Play() {
 
   useEffect(() => {
     if (!state.winner || statsRef.current) return;
-    if (online && match?.__supabase) { statsRef.current = true; return; }
+    if (online && match?.__supabase) {
+      statsRef.current = true;
+      supabaseOnlineDuel.getMatch(match.id).catch((error) => console.error('Retry online duel result recording failed:', error));
+      return;
+    }
     if (!isAuthenticated) return;
     statsRef.current = true;
     if (online) {
