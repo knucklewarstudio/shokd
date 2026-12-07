@@ -32,5 +32,5 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Could not update lobby readiness.' }, 500);
   }
   if (!data) return json({ error: 'This lobby has already started.' }, 409);
-  return json({ match: publicMatch(data) });
+  return json({ match: publicMatch(data), side: field === 'host_ready' ? 'player' : 'bot' });
 });
