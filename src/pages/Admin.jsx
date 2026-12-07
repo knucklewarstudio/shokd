@@ -72,7 +72,14 @@ export default function Admin() {
         } else {
           setSupabaseRole(data?.role || null);
         }
-        setRoleLoading(false);
+      })
+      .catch((error) => {
+        if (!active) return;
+        console.error('Admin role lookup failed:', error);
+        setSupabaseRole(null);
+      })
+      .finally(() => {
+        if (active) setRoleLoading(false);
       });
 
     return () => { active = false; };
