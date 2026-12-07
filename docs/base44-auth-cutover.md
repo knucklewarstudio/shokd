@@ -218,7 +218,7 @@ The migration and functions are source-code changes only. Do not apply the migra
 
 ## Existing-player account claim (staged implementation)
 
-- `/claim-account` lets an existing player create a Supabase Auth identity using the exact email address on their legacy Base44 account and a newly chosen password. Base44 passwords cannot be migrated.
+- `/claim-account` requires the player to be signed in to their original Base44 account. It uses that authenticated account email (read-only in the form) to create a Supabase Auth identity with a newly chosen password. The confirmation session must match the same email. Base44 passwords cannot be migrated.
 - Supabase email confirmation is requested with a same-app redirect. The browser never receives an admin/service-role key and does not write player progression.
 - The importer already matches imported `PlayerProfile` records to existing Supabase Auth users by normalized email, then upserts the profile under that Auth UUID. Other imported player records retain their normalized email ownership, which is what the existing email-based RLS policies check.
 - The claim screen is deliberately an account-preparation flow, not a live login cutover. The existing Login page and AuthContext remain Base44-backed because most player data and game operations still depend on Base44. A claimed Supabase identity cannot yet be used to enter the production game.
