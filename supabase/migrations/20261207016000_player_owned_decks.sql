@@ -22,8 +22,8 @@ create unique index decks_one_active_per_owner_idx
 
 drop policy if exists "decks_owner_access" on public.decks;
 create policy "decks_owner_access" on public.decks for all to authenticated
-using (owner_id = auth.uid() or public.is_admin())
-with check (owner_id = auth.uid() or public.is_admin());
+using (owner_id = auth.uid() or private.is_admin())
+with check (owner_id = auth.uid() or private.is_admin());
 
 create or replace function public.save_player_deck(
   deck_id uuid,
