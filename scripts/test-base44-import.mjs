@@ -24,7 +24,7 @@ try{
   await write('LobbyInvite',[{id:'li-1',from_email:'player@example.com',to_email:'other@example.com',match_id:'m-1',match_code:'ABCD'}]);
   await write('ChatMessage',[{id:'cm-1',match_id:'m-1',author_email:'player@example.com',body:'hello'}]);
   let result=run();
-  assert.equal(result.status,0,result.stderr);
+  assert.equal(result.status,0,String(result.error||'')+'\\n'+result.stderr+'\\n'+result.stdout);
   assert.match(result.stdout,/"mode": "DRY RUN"/);
   assert.match(result.stdout,/"profiles": 1/);
   assert.match(result.stdout,/"CardSet": 1/);
