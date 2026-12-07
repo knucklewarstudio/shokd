@@ -1,4 +1,4 @@
-import { authenticate, corsHeaders, json, readBody, UUID, playerState, publicMatch, getMatch } from '../_shared/online-duel.ts';
+import { authenticate, corsHeaders, json, readBody, playerState, publicMatch, getMatch } from '../_shared/online-duel.ts';
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
