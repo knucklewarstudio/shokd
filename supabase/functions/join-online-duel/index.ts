@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
     const { data, error } = await auth.service.from('matches').update({
       guest_email: auth.email,
       guest_name: String(guestName).slice(0, 80),
-      guest_deck: JSON.stringify(deck),
+      guest_deck: deck,
       guest_ready: false,
     }).eq('id', found.id).eq('status', 'waiting').is('guest_email', null).select('*').maybeSingle();
     if (error) throw error;
