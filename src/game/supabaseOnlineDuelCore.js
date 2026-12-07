@@ -10,7 +10,19 @@ export function createSupabaseOnlineDuel(client) {
     if (authError) throw authError;
     if (!authData?.user) throw new Error('You must be signed in to play online.');
     const { data, error } = await client.functions.invoke(name, { body });
-    if (error) throw error;
+    if (error) {
+      let message = error.message || 'Online request failed.';
+      try {
+        const response = error.context;
+        if (response && typeof response.clone === 'function') {
+          const payload = await response.clone().json();
+          if (typeof payload?.error === 'string' && payload.error) message = payload.error;
+        }
+      } catch { /* Keep the SDK error when the response body is unavailable. */ }
+      const normalized = new Error(message);
+      normalized.cause = error;
+      throw normalized;
+    }
     return data;
   }
 
