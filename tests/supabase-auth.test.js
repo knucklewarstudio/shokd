@@ -51,6 +51,7 @@ test('existing account claim normalizes email and requests verification redirect
   const auth = createSupabaseAuth(client);
   await auth.claimExistingAccount({
     email: ' Old.Player@Example.com ',
+    username: 'OldPlayer',
     password: 'new-password-123',
     emailRedirectTo: 'https://game.example/claim-account?confirmed=1',
   });
@@ -59,7 +60,7 @@ test('existing account claim normalizes email and requests verification redirect
     args: [{
       email: 'old.player@example.com',
       password: 'new-password-123',
-      options: { emailRedirectTo: 'https://game.example/claim-account?confirmed=1' },
+      options: { data: { username: 'OldPlayer' }, emailRedirectTo: 'https://game.example/claim-account?confirmed=1' },
     }],
   });
 });
@@ -69,10 +70,12 @@ test('existing account claim rejects invalid email and weak password before netw
   const auth = createSupabaseAuth(client);
   await assert.rejects(() => auth.claimExistingAccount({
     email: 'not-an-email',
+    username: 'OldPlayer',
     password: 'new-password-123',
   }));
   await assert.rejects(() => auth.claimExistingAccount({
     email: 'player@example.com',
+    username: 'OldPlayer',
     password: 'short',
   }));
   assert.equal(calls.length, 0);
@@ -122,4 +125,28 @@ test('session and auth-state methods are exposed without changing callback seman
   await auth.signOut();
   assert.deepEqual(calls.map(call => call.method), ['getUser', 'getSession', 'onAuthStateChange', 'signOut']);
   assert.equal(calls[2].args[0], callback);
+});
+
+test('legacy claim rejects an invalid username when one is provided', async () => {
+  const { client, calls } = createMockClient();
+  const auth = createSupabaseAuth(client);
+  await assert.rejects(() => auth.claimExistingAccount({
+    email: 'player@example.com',
+    password: 'password123',
+    username: 'not valid',
+  }));
+  assert.equal(calls.length, 0);
+});
+
+test('legacy Base44 claim remains compatible when no username is supplied', async () => {
+  const { client, calls } = createMockClient();
+  const auth = createSupabaseAuth(client);
+  await auth.claimExistingAccount({
+    email: 'player@example.com',
+    password: 'password123',
+    emailRedirectTo: 'https://game.example/claim-account/complete',
+  });
+  assert.deepEqual(calls[0].args[0].options, {
+    emailRedirectTo: 'https://game.example/claim-account/complete',
+  });
 });

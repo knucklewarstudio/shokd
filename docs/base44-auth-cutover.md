@@ -224,3 +224,35 @@ The migration and functions are source-code changes only. Do not apply the migra
 - The claim screen is deliberately an account-preparation flow, not a live login cutover. The existing Login page and AuthContext remain Base44-backed because most player data and game operations still depend on Base44. A claimed Supabase identity cannot yet be used to enter the production game.
 - The Supabase Auth project currently has no migrated users and its email/SMTP settings are not configured. Email verification and account creation must be tested after SMTP and the application redirect URL are configured in the Supabase dashboard. No live account provisioning or data import is performed by this code change.
 - Players should claim only with the exact email used by their old Shokd account. The migration importer attaches data only when that email matches; it does not transfer data based on username or a client-supplied legacy ID.
+
+## Supabase account-flow implementation (staged; not a production cutover)
+
+The feature branch now contains the first integrated Supabase account-flow implementation:
+
+- VITE_AUTH_PROVIDER=supabase selects the Supabase Auth provider. When unset (the default), the existing Base44 authentication behavior remains unchanged.
+- Supabase mode restores sessions with getSession(), validates the current identity with getUser(), follows onAuthStateChange(), and signs out through Supabase Auth.
+- Registration uses email/password, a required public username, PKCE email confirmation, and a resend-confirmation action.
+- Login uses Supabase email/password or Google OAuth.
+- Google OAuth users without a Shokd username are sent through a username-completion step.
+- Existing players can start a claim using the exact email from their old account, then verify that mailbox and choose a new password. The importer remains separate and still requires verified email matching.
+- Password recovery sends a link through the Supabase callback and updates the password only after the recovery session is established.
+- The callback strips auth tokens and provider error parameters from post-auth return destinations and constrains navigation to the app's origin/base path.
+
+### Activation blockers — keep the flag unset
+
+This implementation is intentionally staged. DO NOT set VITE_AUTH_PROVIDER=supabase in the production build yet. The protected application still contains Base44-backed player data and game operations. Switching identity before those operations are migrated would authenticate a player with Supabase while existing Base44 calls reject that identity.
+
+Before enabling Supabase mode in any environment used for real players:
+
+1. Complete and test the Supabase data/operations cutover for every protected player route and game action. A Supabase session by itself is not a substitute for Base44 entity access.
+2. Apply the reviewed profile username migration to the target environment. The Google first-login username completion screen depends on profiles.username and its authenticated column-level update grant.
+3. Configure Supabase Auth URL settings for the exact production callback path and any test/preview origins. The app uses /auth/callback, /reset-password, and /complete-profile under its deployment base path.
+4. Configure Google as a Supabase Auth provider and register its OAuth redirect URI with Google. No provider secret is stored in this repository.
+5. Send a real confirmation email and a real recovery email using the configured SMTP sender. A saved SMTP configuration is not proof of successful delivery.
+6. Verify the email templates honor the per-request redirect destination ({{ .RedirectTo }} where the template constructs the confirmation/recovery URL).
+7. Test signup, resend, confirmation, duplicate-email behavior, password login, Google first-login username completion, refresh/session restoration, logout, recovery, expired/used links, and legacy claim with separate test identities.
+8. Run two-user ownership/RLS tests and the player journey integration suite before opening the flag to production.
+
+The feature flag is a rollout guard, not evidence that the full data migration is complete. This branch does not change Supabase project settings, apply database migrations, provision Auth users, import player data, deploy Edge Functions, merge to main, or alter the live Base44 runtime.
+
+9. Decide the Supabase MFA policy and implement it before cutover if Shokd users rely on Base44 MFA. Existing Base44 MFA factors cannot be transferred as Supabase factors; affected users will need a secure re-enrollment flow. The staged Supabase mode does not yet implement MFA enrollment or MFA-required sign-in challenges, and its legacy /mfa route is intentionally not used.

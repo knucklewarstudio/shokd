@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import SupabaseClaimAccount from "@/pages/SupabaseClaimAccount";
+import { isSupabaseAuthEnabled } from "@/lib/supabaseAuthRedirects";
 import { ArrowLeft, CheckCircle2, Loader2, Lock, Mail } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import { Button } from "@/components/ui/button";
@@ -8,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { supabaseAuth } from "@/lib/supabaseAuth";
 import { useAuth } from "@/lib/AuthContext";
 
-export default function ClaimAccount() {
+function Base44ClaimAccount() {
   const { user } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -151,4 +153,12 @@ export default function ClaimAccount() {
       )}
     </AuthLayout>
   );
+}
+
+export default function ClaimAccount() {
+  const { isAuthenticated, isLoadingAuth } = useAuth();
+  if (isSupabaseAuthEnabled) return <SupabaseClaimAccount />;
+  if (isLoadingAuth) return null;
+  if (!isAuthenticated) return <Navigate to="/login?returnTo=%2Fclaim-account" replace />;
+  return <Base44ClaimAccount />;
 }

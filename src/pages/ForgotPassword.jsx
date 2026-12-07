@@ -1,3 +1,10 @@
+import SupabaseForgotPassword from '@/pages/SupabaseForgotPassword';
+import { isSupabaseAuthEnabled } from '@/lib/supabaseAuthRedirects';
+
+export default function ForgotPassword() {
+  return isSupabaseAuthEnabled ? <SupabaseForgotPassword /> : <Base44ForgotPassword />;
+}
+
 import React, { useState } from "react";
 import db from '@/api/base44Client';
 import { Link } from "react-router-dom";
@@ -8,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Mail, ArrowLeft, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 
-export default function ForgotPassword() {
+function Base44ForgotPassword() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);

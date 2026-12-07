@@ -1,6 +1,8 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import db from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
+import supabase from '@/api/supabaseClient';
+import { isSupabaseAuthEnabled } from '@/lib/supabaseAuthRedirects';
 
 const AuthContext = createContext();
 
@@ -14,10 +16,50 @@ export const AuthProvider = ({ children }) => {
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
 
   useEffect(() => {
-    checkAppState();
+    if (!isSupabaseAuthEnabled) {
+      checkAppState();
+      return undefined;
+    }
+
+    let active = true;
+    const applySession = (session) => {
+      if (!active) return;
+      setUser(session?.user || null);
+      setIsAuthenticated(Boolean(session?.user));
+      setAuthError(null);
+      setIsLoadingAuth(false);
+      setIsLoadingPublicSettings(false);
+      setAuthChecked(true);
+    };
+
+    supabase.auth.getSession()
+      .then(({ data, error }) => {
+        if (error) throw error;
+        applySession(data.session);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setAuthError({ type: 'unknown', message: error.message || 'Unable to restore your session.' });
+        setIsLoadingAuth(false);
+        setIsLoadingPublicSettings(false);
+        setAuthChecked(true);
+      });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      applySession(session);
+    });
+    return () => {
+      active = false;
+      subscription?.unsubscribe();
+    };
   }, []);
 
   const checkAppState = async () => {
+    if (isSupabaseAuthEnabled) {
+      await checkUserAuth();
+      setIsLoadingPublicSettings(false);
+      return;
+    }
     try {
       setIsLoadingPublicSettings(true);
       setAuthError(null);
@@ -78,6 +120,25 @@ export const AuthProvider = ({ children }) => {
   };
 
   const checkUserAuth = async () => {
+    if (isSupabaseAuthEnabled) {
+      setIsLoadingAuth(true);
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        if (error) throw error;
+        setUser(data.user || null);
+        setIsAuthenticated(Boolean(data.user));
+        setAuthError(null);
+      } catch {
+        setUser(null);
+        setIsAuthenticated(false);
+        setAuthError(null);
+      } finally {
+        setIsLoadingAuth(false);
+        setIsLoadingPublicSettings(false);
+        setAuthChecked(true);
+      }
+      return;
+    }
     try {
       // Now check if the user is authenticated
       setIsLoadingAuth(true);
@@ -103,6 +164,14 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = (shouldRedirect = true) => {
+    if (isSupabaseAuthEnabled) {
+      setUser(null);
+      setIsAuthenticated(false);
+      supabase.auth.signOut().finally(() => {
+        if (shouldRedirect) window.location.assign((import.meta.env.BASE_URL || '/') + 'login');
+      });
+      return;
+    }
     setUser(null);
     setIsAuthenticated(false);
 
@@ -116,6 +185,10 @@ export const AuthProvider = ({ children }) => {
   };
 
   const navigateToLogin = () => {
+    if (isSupabaseAuthEnabled) {
+      window.location.assign((import.meta.env.BASE_URL || '/') + 'login');
+      return;
+    }
     // Use the SDK's redirectToLogin method
     db.auth.redirectToLogin(window.location.href);
   };

@@ -1,3 +1,10 @@
+import SupabaseRegister from '@/pages/SupabaseRegister';
+import { isSupabaseAuthEnabled } from '@/lib/supabaseAuthRedirects';
+
+export default function Register() {
+  return isSupabaseAuthEnabled ? <SupabaseRegister /> : <Base44Register />;
+}
+
 import React, { useState } from "react";
 import db from '@/api/base44Client';
 import { Link } from "react-router-dom";
@@ -13,7 +20,7 @@ import GoogleIcon from "@/components/GoogleIcon";
 import { toast } from "@/components/ui/use-toast";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
-export default function Register() {
+function Base44Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
