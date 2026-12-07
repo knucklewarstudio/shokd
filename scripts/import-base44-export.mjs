@@ -8,7 +8,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
-import { createClient } from '@supabase/supabase-js';
 
 const ENTITY_TABLES = {
   AchievementClaim:'achievement_claims', CardInfo:'card_info', CardProperty:'card_properties',
@@ -81,15 +80,15 @@ function normalize(entity,row,errors){
   if(created)out.created_at=created;if(updated)out.updated_at=updated;
   return out;
 }
-async function readEntity(dir,name,errors,optional=false){
+async function readEntity(dir,name,errors){
   try{return rowsFrom(JSON.parse(await fs.readFile(path.join(dir,name+'.json'),'utf8')),name+'.json');}
-  catch(e){if(e.code==='ENOENT'&&optional)return[];if(e.code==='ENOENT')return[];errors.push(e.message);return[];}
+  catch(e){if(e.code==='ENOENT')errors.push('Missing required export file: '+name+'.json');else errors.push(e.message);return[];}
 }
 async function load(dir){
   const loaded={},errors=[];
-  for(const entity of Object.keys(ENTITY_TABLES)){const raw=await readEntity(dir,entity,errors,true);loaded[entity]=raw.map(r=>normalize(entity,r,errors)).filter(Boolean);}
-  loaded.PlayerProfile=await readEntity(dir,'PlayerProfile',errors,true);
-  loaded.User=await readEntity(dir,'User',errors,true);
+  for(const entity of Object.keys(ENTITY_TABLES)){const raw=await readEntity(dir,entity,errors);loaded[entity]=raw.map(r=>normalize(entity,r,errors)).filter(Boolean);}
+  loaded.PlayerProfile=await readEntity(dir,'PlayerProfile',errors);
+  loaded.User=await readEntity(dir,'User',errors);
   return{loaded,errors};
 }
 function buildProfiles(playerProfiles,users,errors){
@@ -126,6 +125,7 @@ async function legacyMap(client,table){
   const map=new Map();for(let from=0;;from+=1000){const{data,error}=await client.from(table).select('id,legacy_id').range(from,from+999);if(error)throw new Error('Could not read '+table+' legacy IDs: '+error.message);for(const r of data)if(r.legacy_id)map.set(String(r.legacy_id),r.id);if(data.length<1000)break;}return map;
 }
 async function apply(loaded,profiles){
+  const { createClient } = await import('@supabase/supabase-js');
   const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!url||!key)throw new Error('--apply requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');
   const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
