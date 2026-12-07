@@ -1,0 +1,103 @@
+# Base44 authentication and backend cutover
+
+## Goal
+
+Move Shokd's identity, sessions, player data, and application operations to Supabase so the browser no longer depends on Base44 for authentication or game functionality.
+
+The selected sign-in model is email/password with optional Google OAuth. A Shokd username is the public player identity; email remains private. Supabase Auth is the identity provider, Postgres/RLS is the player-data layer, and authenticated Edge Functions handle privileged operations.
+
+## Current state (verified on main after PR #32)
+
+- `src/api/supabaseClient.js` initializes Supabase JS 2.120.0 with PKCE, persistent sessions, refresh, and URL callback detection.
+- `src/lib/AuthContext.jsx` still imports `src/api/base44Client.js`, calls `db.app.getPublicSettings()`, checks `db.auth.me()`, and logs out/redirects through Base44.
+- `src/pages/Login.jsx` delegates password login and Google login to `src/lib/authMfa.js`, which calls Base44 SDK methods.
+- `src/pages/Register.jsx` calls Base44 register, OTP verification, and OTP resend methods.
+- `src/pages/ForgotPassword.jsx` and `src/pages/ResetPassword.jsx` use Base44 password reset APIs and reset-token semantics.
+- `src/lib/authMfa.js`, `src/lib/authMfaFlow.js`, `src/pages/Mfa.jsx`, and related MFA components implement Base44-specific MFA endpoints and token handling.
+- `src/lib/app-params.js` reads and persists Base44 access tokens in browser storage.
+- `src/game/profile.js` reads/writes Base44 `PlayerProfile` and `MatchResult` entities.
+- `src/api/base44Client.js` constructs the Base44 SDK client.
+- `src/App.jsx` waits for Base44 app public settings/auth state before rendering the app.
+
+## Why auth cannot be switched in isolation
+
+Supabase access tokens are not Base44 access tokens. Once a player signs in through Supabase, Base44 entity calls and Base44-specific functions will not automatically recognize that session. Replacing only the login and AuthContext would create a split-brain session: the UI would consider the player signed in while the existing data layer still rejects or ignores that identity.
+
+Therefore, the production auth switch must happen only after all required player-facing Base44 data and operations have Supabase equivalents, and the frontend uses one consistent Supabase identity throughout.
+
+## Target architecture
+
+1. **Identity:** Supabase Auth email/password, optional Google OAuth, PKCE browser session, password recovery, and sign-out.
+2. **Player identity:** `public.profiles.id` is the Supabase Auth UUID. `username` is the public handle (3–20 letters/numbers/underscores, case-insensitive unique). Email is never used as the public identity.
+3. **Data access:** Supabase Postgres through the authenticated Supabase client with table-specific RLS policies. No service-role key in the browser.
+4. **Privileged operations:** Supabase Edge Functions using verified bearer tokens and narrowly scoped server-side privileges.
+5. **Realtime:** Supabase Realtime only for features whose data model and authorization rules have been migrated and tested.
+6. **Legacy mapping:** Keep an explicit mapping from Base44 account/entity IDs to Supabase UUIDs during import. Do not assume a Base44 record ID can be reused as an Auth UUID.
+7. **Base44 removal:** Remove the SDK, app-token storage, Base44 MFA routes/components, and Base44-specific runtime configuration only after no production code path imports or calls them.
+
+## Implementation sequence
+
+### Phase 1 — Backend dependency inventory and data contract
+
+- Inventory every Base44 entity, function, integration, and auth dependency used by player-facing and admin routes.
+- Map each operation to an existing Supabase table, RLS policy, RPC, or Edge Function.
+- Identify any missing schema, policies, indexes, or Edge Functions before changing UI auth.
+- Define the legacy-ID-to-Supabase-UUID mapping and account-claim procedure.
+- Keep the existing Base44 runtime untouched during this phase.
+
+### Phase 2 — Supabase authentication implementation (not enabled in production yet)
+
+- Implement a Supabase-backed AuthContext using `getUser()`, `getSession()`, and `onAuthStateChange()`.
+- Replace Base44 login/register/password-reset flows with Supabase email/password APIs.
+- Add username collection and validation to registration; pass it as signup metadata for the existing profile trigger.
+- Implement Google OAuth with a same-origin, allow-listed return path.
+- Implement password recovery using Supabase recovery links and `updateUser({ password })`.
+- Replace Base44 MFA with a deliberate Supabase MFA decision. Do not retain Base44 MFA calls after the cutover.
+- Keep the new auth path behind a disabled-by-default rollout switch until Phase 3 is complete.
+
+### Phase 3 — Supabase data and operations layer
+
+- Migrate every player-facing Base44 entity read/write to the corresponding Supabase table or Edge Function.
+- Migrate admin-only actions to server-side Edge Functions with role checks based on trusted app metadata/database roles, never user-editable metadata.
+- Ensure every exposed table has RLS enabled and policies match ownership, public-read, and admin access requirements.
+- Replace Base44 uploads, Discord operations, tournament operations, and other integrations with their approved Supabase/server-side equivalents where applicable.
+- Add integration tests for each migrated operation.
+- Remove Base44-specific dependencies from shared game services as each service is migrated.
+
+### Phase 4 — Legacy account and data migration rehearsal
+
+- Rehearse import against a non-production Supabase environment or isolated test project.
+- Provision Supabase Auth identities using a secure account-claim flow; Base44 passwords are not transferable.
+- Require players to set a new password through a verified email flow. Do not ask users to send passwords to support or place passwords in CSV files.
+- Link imported player records using the explicit legacy mapping and verified account ownership.
+- Test accounts with Google identity linking, existing email/password accounts, and unclaimed accounts.
+- Validate row counts, foreign keys, ownership, and representative player journeys before any production import.
+
+### Phase 5 — Controlled cutover and Base44 removal
+
+- Confirm SMTP, email confirmation, password policy, Site URL, redirect allow-list, and Google OAuth provider configuration in Supabase.
+- Enable Supabase auth and data access together, not as separate production switches.
+- Run a staged smoke test: registration, email verification, login, refresh, logout, password reset, Google sign-in, profile, deck, collection, match history, friends, tournaments, and admin workflows.
+- Monitor auth errors, Edge Function errors, and RLS denials.
+- Keep a documented rollback window. Do not delete or disable Base44 data until the new runtime has passed its acceptance period.
+- After cutover acceptance, remove Base44 SDK dependencies, Base44 environment variables, Base44 token storage, and obsolete auth/MFA components.
+
+## Acceptance gates
+
+- No player-facing route requires a Base44 access token.
+- No player-facing code imports the Base44 SDK or calls Base44 auth, entities, functions, or integrations.
+- Supabase Auth session survives reload and refreshes correctly.
+- Every player-data operation is protected by verified identity and table-specific RLS or an authenticated Edge Function.
+- Admin authorization is server-verified and cannot be self-assigned through user metadata.
+- Existing player records are linked to the correct Auth UUID with an auditable legacy mapping.
+- Account claim/password reset works without migrating Base44 passwords.
+- Preview CI passes schema validation, RLS checks, lint/build, and integration tests.
+- Production cutover is explicitly approved and separately verified.
+
+## Explicit non-goals for this plan
+
+- No production auth-provider settings are changed.
+- No Google OAuth secrets or SMTP credentials are added to the repository.
+- No production Auth users are provisioned.
+- No production data is imported or deleted.
+- No live frontend authentication or Base44 runtime is changed by this planning document.
