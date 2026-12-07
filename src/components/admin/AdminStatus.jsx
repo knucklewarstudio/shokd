@@ -132,7 +132,7 @@ export default function AdminStatus() {
 
   const discordDetails = [];
   const supabaseDetails = [
-    { label: 'Project', value: supabaseUrl.replace(/^https?:\\/\\//, '').replace(/\\.supabase\\.co.*$/, '') },
+    { label: 'Project', value: new URL(supabaseUrl).hostname.replace('.supabase.co', '') },
     { label: 'Auth API', value: supabaseStatus.auth?.connected ? 'Responding' : supabaseStatus.auth?.error || 'Checking' },
     { label: 'Database API', value: supabaseStatus.database?.connected ? 'Responding' : supabaseStatus.database?.error || 'Checking' },
     { label: 'Auth mode', value: import.meta.env.VITE_AUTH_PROVIDER === 'supabase' ? 'Supabase' : 'Base44 (default)' },
