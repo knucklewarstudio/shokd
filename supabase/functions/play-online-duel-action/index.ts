@@ -58,6 +58,7 @@ Deno.serve(async (req: Request) => {
 
     const state = match.game_state;
     if (!state || typeof state !== 'object' || Array.isArray(state)) throw new Error('MATCH_STATE_INVALID');
+    if (state.serverAuthority !== 'supabase-v1') throw new Error('MATCH_NOT_SERVER_AUTHORITY');
     if (Number(state.seq || 0) !== expectedSeq) throw new Error('MATCH_STATE_CONFLICT');
     if (state.turn !== side) throw new Error('NOT_YOUR_TURN');
     const action = sanitizeAction(body.action, side);
