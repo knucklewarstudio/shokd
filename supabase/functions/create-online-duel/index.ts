@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
         host_ready: false,
         guest_ready: false,
       }).select('*').single();
-      if (!error && data) return json({ match: publicMatch(data) }, 201);
+      if (!error && data) return json({ match: publicMatch(data), side: 'player' }, 201);
       if (error?.code !== '23505') throw error;
     }
     return json({ error: 'Could not generate a unique lobby code. Try again.' }, 503);
