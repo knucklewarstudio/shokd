@@ -206,3 +206,11 @@ The next migration slice adds a Supabase-owned online duel path for two human pl
 A serverAuthority marker is required for match actions and result recording, so imported or legacy client-written match rows cannot be used to award trusted Supabase stats. The original result ledger function is moved into the private schema behind a guarded public wrapper.
 
 The migration and functions are source-code changes only. Do not apply the migration or deploy the functions to the production Supabase project until the PR has been reviewed and the frontend cutover is planned. The live game remains on Base44.
+
+
+## Supabase online duel UI integration (staged)
+
+- The frontend now has a Supabase-backed duel lobby screen for 1v1 Classic and Control: create, join by code, browse open duels, readiness, automatic host start, and resume by code.
+- Active Supabase matches use the player-specific Edge Function projection and submit actions through the server-authoritative action endpoint. The board polls the match projection because raw match rows are intentionally not readable from the browser.
+- This UI is selected only when a Supabase Auth session exists. Base44-authenticated players without a Supabase session still follow the existing Base44 lobby path. The Supabase Auth login/claim flow and live account/data migration remain prerequisites before existing players can use this path.
+- No production migration or Edge Function deployment is performed by this UI change.
