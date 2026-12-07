@@ -31,6 +31,7 @@ const Register = lazy(() => import('@/pages/Register'));
 const ClaimAccount = lazy(() => import('@/pages/ClaimAccount'));
 const ClaimAccountComplete = lazy(() => import('@/pages/ClaimAccountComplete'));
 const SupabaseAuthCallback = lazy(() => import('@/pages/SupabaseAuthCallback'));
+const SupabaseCompleteProfile = lazy(() => import('@/pages/SupabaseCompleteProfile'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 const Mfa = lazy(() => import('@/pages/Mfa'));
@@ -88,6 +89,9 @@ const AppRoutes = () => (
     <Route path="/claim-account" element={<ClaimAccount />} />
     <Route path="/claim-account/complete" element={<ClaimAccountComplete />} />
     <Route path="/auth/callback" element={isSupabaseAuthEnabled ? <SupabaseAuthCallback /> : <Navigate to="/login" replace />} />
+    <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+      <Route path="/complete-profile" element={isSupabaseAuthEnabled ? <SupabaseCompleteProfile /> : <Navigate to="/" replace />} />
+    </Route>
     <Route path="/forgot-password" element={<ForgotPassword />} />
     <Route path="/reset-password" element={<ResetPassword />} />
     <Route path="/mfa" element={<Mfa />} />
