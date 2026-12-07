@@ -82,7 +82,9 @@ const AppRoutes = () => (
     {/* Auth */}
     <Route path="/login" element={<Login />} />
     <Route path="/register" element={<Register />} />
-    <Route path="/claim-account" element={<ClaimAccount />} />
+    <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login?returnTo=%2Fclaim-account" replace />} />}>
+      <Route path="/claim-account" element={<ClaimAccount />} />
+    </Route>
     <Route path="/forgot-password" element={<ForgotPassword />} />
     <Route path="/reset-password" element={<ResetPassword />} />
     <Route path="/mfa" element={<Mfa />} />
