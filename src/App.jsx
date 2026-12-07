@@ -19,6 +19,7 @@ import { ensureCardSets } from '@/game/cardSets';
 import { ensureMaps } from '@/game/mapRegistry';
 import { ensureProperties } from '@/game/properties';
 import { cn } from '@/lib/utils';
+import { isSupabaseAuthEnabled } from '@/lib/supabaseAuthRedirects';
 
 // Pages load on demand so the game screen is the only thing the shell waits for.
 const Home = lazy(() => import('@/pages/Home'));
@@ -29,6 +30,7 @@ const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
 const ClaimAccount = lazy(() => import('@/pages/ClaimAccount'));
 const ClaimAccountComplete = lazy(() => import('@/pages/ClaimAccountComplete'));
+const SupabaseAuthCallback = lazy(() => import('@/pages/SupabaseAuthCallback'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 const Mfa = lazy(() => import('@/pages/Mfa'));
@@ -83,10 +85,9 @@ const AppRoutes = () => (
     {/* Auth */}
     <Route path="/login" element={<Login />} />
     <Route path="/register" element={<Register />} />
-    <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login?returnTo=%2Fclaim-account" replace />} />}>
-      <Route path="/claim-account" element={<ClaimAccount />} />
-    </Route>
+    <Route path="/claim-account" element={<ClaimAccount />} />
     <Route path="/claim-account/complete" element={<ClaimAccountComplete />} />
+    <Route path="/auth/callback" element={isSupabaseAuthEnabled ? <SupabaseAuthCallback /> : <Navigate to="/login" replace />} />
     <Route path="/forgot-password" element={<ForgotPassword />} />
     <Route path="/reset-password" element={<ResetPassword />} />
     <Route path="/mfa" element={<Mfa />} />
