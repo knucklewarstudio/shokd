@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Loader2, Lock, Mail } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import { Button } from "@/components/ui/button";
@@ -8,12 +8,38 @@ import { Label } from "@/components/ui/label";
 import { supabaseAuth } from "@/lib/supabaseAuth";
 
 export default function ClaimAccount() {
+  const [searchParams] = useSearchParams();
+  const [verified, setVerified] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get("confirmed") !== "1") return undefined;
+    let active = true;
+    const { data: { subscription } } = supabaseAuth.onAuthStateChange((_event, session) => {
+      if (active && session?.user) {
+        setVerified(true);
+        setSubmitted(true);
+      }
+    });
+    supabaseAuth.getUser().then(({ data, error: userError }) => {
+      if (!active) return;
+      if (data?.user) {
+        setVerified(true);
+        setSubmitted(true);
+      } else if (userError) {
+        setError("We could not verify this session. Please open the confirmation link again.");
+      }
+    });
+    return () => {
+      active = false;
+      subscription?.unsubscribe();
+    };
+  }, [searchParams]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
