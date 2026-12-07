@@ -15,7 +15,7 @@ declare
   v_match public.matches%rowtype;
   v_email text;
 begin
-  if p_match_id is null or p_user_id is null or jsonb_typeof(p_game_state) <> 'object' then
+  if p_match_id is null or p_user_id is null or p_game_state is null or jsonb_typeof(p_game_state) is distinct from 'object' then
     raise exception using errcode = '22023', message = 'MATCH_USER_AND_STATE_REQUIRED';
   end if;
 
@@ -45,12 +45,12 @@ begin
   if not v_match.host_ready or not v_match.guest_ready then
     raise exception using errcode = 'P0001', message = 'PLAYERS_NOT_READY';
   end if;
-  if p_game_state->>'mode' <> 'online'
-     or p_game_state->>'variant' <> v_match.variant
-     or p_game_state->>'turn' <> 'player'
+  if coalesce(p_game_state->>'mode', '') <> 'online'
+     or coalesce(p_game_state->>'variant', '') <> v_match.variant
+     or coalesce(p_game_state->>'turn', '') <> 'player'
      or p_game_state->>'winner' is not null
      or coalesce((p_game_state->>'seq')::integer, -1) <> 0
-     or not (coalesce(p_game_state->'sides', '[]'::jsonb) ? 'player')
+     or jsonb_typeof(p_game_state->'sides') is distinct from 'array'\n     or not (coalesce(p_game_state->'sides', '[]'::jsonb) ? 'player')
      or not (coalesce(p_game_state->'sides', '[]'::jsonb) ? 'bot') then
     raise exception using errcode = '22023', message = 'INITIAL_GAME_STATE_INVALID';
   end if;
@@ -102,7 +102,7 @@ begin
      or v_match.variant not in ('classic', 'control') then
     raise exception using errcode = 'P0001', message = 'MATCH_NOT_ACTIVE';
   end if;
-  if v_email not in (lower(v_match.host_email), lower(v_match.guest_email)) then
+  if v_email is distinct from lower(v_match.host_email)\n     and v_email is distinct from lower(v_match.guest_email) then
     raise exception using errcode = '42501', message = 'CALLER_NOT_PARTICIPANT';
   end if;
 
@@ -112,10 +112,10 @@ begin
   end if;
   v_next_seq := coalesce((p_next_state->>'seq')::integer, -1);
   if v_next_seq <> p_expected_seq + 1
-     or p_next_state->>'mode' <> 'online'
-     or p_next_state->>'variant' <> v_match.variant
-     or p_next_state->>'turn' not in ('player', 'bot')
-     or not (coalesce(p_next_state->'sides', '[]'::jsonb) ? 'player')
+     or coalesce(p_next_state->>'mode', '') <> 'online'
+     or coalesce(p_next_state->>'variant', '') <> v_match.variant
+     or coalesce(p_next_state->>'turn', '') not in ('player', 'bot')
+     or jsonb_typeof(p_next_state->'sides') is distinct from 'array'\n     or not (coalesce(p_next_state->'sides', '[]'::jsonb) ? 'player')
      or not (coalesce(p_next_state->'sides', '[]'::jsonb) ? 'bot') then
     raise exception using errcode = '22023', message = 'NEXT_GAME_STATE_INVALID';
   end if;
