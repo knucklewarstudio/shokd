@@ -162,3 +162,18 @@ Therefore, the production auth switch must happen only after all required player
 - No production Auth users are provisioned.
 - No production data is imported or deleted.
 - No live frontend authentication or Base44 runtime is changed by this planning document.
+
+
+## Supabase player profile service (implementation slice)
+
+- `src/game/supabaseProfileCore.js` provides an injected, testable service that reads the signed-in player's `profiles` row by the Supabase Auth UUID and updates only player-editable settings.
+- `src/game/supabaseProfile.js` binds that service to the shared Supabase browser client.
+- The read model includes public username, display name, match totals, win/loss totals, streaks, and default game settings.
+- The update allowlist is limited to `display_name`, `username`, `default_mode`, and `default_difficulty`. It rejects attempts to change role, credits, IDs, email, or match statistics.
+- Profile creation remains owned by the `handle_new_user` Auth trigger. The client does not create missing profile rows.
+- This service is not yet wired into `Profile.jsx` or the active Base44 AuthContext. That wiring waits for the coordinated auth/data cutover so Base44 identities are never mistaken for Supabase Auth UUIDs.
+- Match statistics are read-only in this slice. The existing profile update policy must not be used to let a browser award itself wins, losses, streaks, or credits. A trusted, idempotent match-result operation is required before statistics writes are migrated.
+
+### Required schema prerequisite
+
+The repository contains `supabase/migrations/20261207010000_profile_usernames.sql`, but the live Supabase project's migration history currently lists only the first five migrations through `split_admin_rls_write_policies`. The username/column-grant migration is therefore not yet applied to the live project. The new profile service assumes that migration has been applied before it is enabled, because it selects `profiles.username` and relies on its column-level update grants. Do not apply it as part of this code-only PR or change the live database without a separately reviewed migration step.
