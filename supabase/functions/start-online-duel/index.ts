@@ -52,7 +52,7 @@ Deno.serve(async (req: Request) => {
       setCustomMaps([normalizedMap]);
     }
 
-    const state = createGame({
+    const state: Record<string, any> = createGame({
       mode: 'online',
       variant: match.variant,
       decks: { player: hostDeck, bot: guestDeck },
