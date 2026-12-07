@@ -219,7 +219,7 @@ export default function AdminStatus() {
           <StatusRow
             title="Email / SMTP"
             state="unknown"
-            details={[{ label: 'Provider', value: 'Supabase Auth SMTP' }, { label: 'Delivery test', value: 'Not verified' }, { label: 'Settings', value: 'Open Supabase project', href: `${supabaseDashboard}/auth/templates` }]}
+            details={[{ label: 'Provider', value: 'Supabase Auth SMTP' }, { label: 'Delivery test', value: 'Not verified' }, { label: 'Settings', value: 'Open Supabase project', href: supabaseDashboard }]}
             note="Configuration is managed in Supabase. A successful API health check does not prove email delivery."
           />
           <StatusRow
