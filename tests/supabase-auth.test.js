@@ -127,7 +127,7 @@ test('session and auth-state methods are exposed without changing callback seman
   assert.equal(calls[2].args[0], callback);
 });
 
-test('legacy claim requires a valid public username before creating an identity', async () => {
+test('legacy claim rejects an invalid username when one is provided', async () => {
   const { client, calls } = createMockClient();
   const auth = createSupabaseAuth(client);
   await assert.rejects(() => auth.claimExistingAccount({
@@ -136,4 +136,17 @@ test('legacy claim requires a valid public username before creating an identity'
     username: 'not valid',
   }));
   assert.equal(calls.length, 0);
+});
+
+test('legacy Base44 claim remains compatible when no username is supplied', async () => {
+  const { client, calls } = createMockClient();
+  const auth = createSupabaseAuth(client);
+  await auth.claimExistingAccount({
+    email: 'player@example.com',
+    password: 'password123',
+    emailRedirectTo: 'https://game.example/claim-account/complete',
+  });
+  assert.deepEqual(calls[0].args[0].options, {
+    emailRedirectTo: 'https://game.example/claim-account/complete',
+  });
 });
