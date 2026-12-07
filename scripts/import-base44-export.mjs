@@ -39,7 +39,7 @@ const TABLE_FIELDS = {
 const JSON_FIELDS = {
   card_sets:{cards:'array'}, tournaments:{placement_points:'object'},
   matches:{seat_colors:'any',host_deck:'any',guest_deck:'any',ally_deck:'any',foe_deck:'any',p5_deck:'any',p6_deck:'any',spectators:'array',game_state:'object'},
-  decks:{cards:'array'}, game_maps:{spawns:'array',nodes:'array'},
+  decks:{cards:'any'}, game_maps:{spawns:'array',nodes:'array'},
   match_results:{teammate_emails:'array'}, tournament_entries:{processed_matches:'array'},
 };
 const EMAIL_FIELDS = new Set(['user_email','owner_email','friend_email','from_email','to_email','author_email','player_email','opponent_email','host_email','guest_email','ally_email','foe_email','p5_email','p6_email','winner_email']);
