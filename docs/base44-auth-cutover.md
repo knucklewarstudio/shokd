@@ -188,3 +188,19 @@ The repository contains `supabase/migrations/20261207010000_profile_usernames.sq
 - The first slice intentionally supports online `duel` matches only. Teams, assassins, free-for-all, local pass-and-play, and solo AI matches require separate result semantics and are rejected rather than scored incorrectly.
 - `src/game/supabaseMatchResults.js` exposes a small client adapter that sends only the match UUID. It is not wired into the active Base44 game flow.
 - The migration and Edge Function are committed to GitHub for review only. They have not been applied to the live Supabase database or deployed. The operation depends on the existing server-owned match policy: only trusted server/admin code can set a match to finished and write its winner. It must not be enabled until the Supabase match lifecycle is migrated to server-validated commands.
+
+
+## Server-authoritative online duel lifecycle
+
+The next migration slice adds a Supabase-owned online duel path for two human players in Classic or Control:
+
+- create-online-duel creates a waiting lobby after verifying the caller and validating the submitted deck against the game catalogue, starter list, and that player's unlocked cards.
+- join-online-duel atomically claims the open guest seat. set-online-duel-ready changes only the caller's own ready flag.
+- start-online-duel checks both players, validates both decks and the selected map/scenario, then creates the opening game state on the server using the shared Shokd rules engine.
+- play-online-duel-action accepts an allowlist of game commands, derives the acting seat from the verified Auth identity, applies the action with the same game engine used by the browser, and commits only if the stored sequence number still matches. Concurrent or stale actions are rejected.
+- get-online-duel returns a player-specific state projection. The opponent's hand and draw-pile order are removed; only the draw-pile count remains visible.
+- Direct anon/authenticated access to raw matches rows is revoked because the row contains both players' hidden cards. Reads and writes use authenticated Edge Functions instead.
+- The browser adapter is isolated in src/game/supabaseOnlineDuel.js; it is not wired into the active Base44 lobby/game flow.
+- This first server engine slice intentionally supports human 1v1 Classic and Control only. Teams, Assassins, FFA, bot seats, spectators, and tournament match creation are not enabled by these endpoints.
+
+The migration and functions are source-code changes only. Do not apply the migration or deploy the functions to the production Supabase project until the PR has been reviewed and the frontend cutover is planned. The live game remains on Base44.
