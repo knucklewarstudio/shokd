@@ -6,9 +6,10 @@ Move Shokd's identity, sessions, player data, and application operations to Supa
 
 The selected sign-in model is email/password with optional Google OAuth. A Shokd username is the public player identity; email remains private. Supabase Auth is the identity provider, Postgres/RLS is the player-data layer, and authenticated Edge Functions handle privileged operations.
 
-## Current state (verified on main after PR #32)
+## Current state (verified on main after PRs #32 and #33)
 
 - `src/api/supabaseClient.js` initializes Supabase JS 2.120.0 with PKCE, persistent sessions, refresh, and URL callback detection.
+- PR #34 adds a testable Supabase Auth service core for email/password, Google OAuth, session lookup, password recovery/update, and signup confirmation resend. It is not wired into the active UI yet.
 - `src/lib/AuthContext.jsx` still imports `src/api/base44Client.js`, calls `db.app.getPublicSettings()`, checks `db.auth.me()`, and logs out/redirects through Base44.
 - `src/pages/Login.jsx` delegates password login and Google login to `src/lib/authMfa.js`, which calls Base44 SDK methods.
 - `src/pages/Register.jsx` calls Base44 register, OTP verification, and OTP resend methods.
@@ -18,6 +19,66 @@ The selected sign-in model is email/password with optional Google OAuth. A Shokd
 - `src/game/profile.js` reads/writes Base44 `PlayerProfile` and `MatchResult` entities.
 - `src/api/base44Client.js` constructs the Base44 SDK client.
 - `src/App.jsx` waits for Base44 app public settings/auth state before rendering the app.
+
+
+## Verified backend dependency inventory
+
+### Player-facing entity calls
+
+| Current Base44 entity | Supabase table already present | Current access pattern / migration note |
+|---|---|---|
+| `PlayerProfile` | `profiles` | Profile service reads/writes by email today; Supabase profile identity is the Auth UUID. Migrate profile lookups to `auth.uid()` and map legacy IDs. |
+| `Deck` | `decks` | Owner access currently uses `owner_email`; migrate to immutable user UUID ownership. |
+| `MatchResult` | `match_results` | Player history is read by email; current insert policy is admin-only, so result recording must go through a trusted Edge Function/RPC. |
+| `Match` | `matches` | Online lobby/game code performs many client updates. Current RLS permits host creation and participant reads, but updates are admin-only. This is a hard blocker for online play until server-validated game commands or narrow RPCs exist. |
+| `PlayerPresence` | `player_presence` | Authenticated reads and owner insert/update/delete currently use email. |
+| `LobbyInvite` | `lobby_invites` | Party-scoped reads and sender inserts exist; transition rules need tests against invite accept/decline flows. |
+| `Friendship` | `friendships` | Owner access currently keys off email; friend discovery and reciprocal operations need explicit policy tests. |
+| `AchievementClaim` | `achievement_claims` | Frontend creates/updates claims, but current RLS grants only owner reads and admin writes. Needs a transactional claim/reward RPC or Edge Function. |
+| `CardUnlock` | `card_unlocks` | Frontend creates unlocks, but current RLS grants only owner reads and admin writes. Reward issuance must be server-authoritative. |
+| `DiscordLink` | `discord_links` | Owner read exists; link creation/verification should be performed through a server-side flow. |
+| `ChatMessage` | `chat_messages` | Participant reads and match-author insert exist; depends on the match participant authorization helper. |
+
+### Admin-managed entity calls
+
+| Current Base44 entity | Supabase table already present | Current access pattern |
+|---|---|---|
+| `CardInfo` | `card_info` | Public read; admin-only insert/update/delete. |
+| `CardProperty` | `card_properties` | Public read; admin-only insert/update/delete. |
+| `CardSet` | `card_sets` | Public read; admin-only insert/update/delete. |
+| `GameMap` | `game_maps` | Public read; admin-only insert/update/delete. |
+| `SiteConfig` | `site_config` | Public read; admin-only insert/update/delete. |
+| `Tournament` | `tournaments` | Public read; admin-only insert/update/delete. |
+| `TournamentEntry` | `tournament_entries` | Self-registration while tournament is open; owner read/delete; admin update. |
+
+### Existing Edge Functions and missing operations
+
+Already deployed with JWT verification:
+- `leaderboard`
+- `admin-accounts`
+- `record-tournament-result`
+- `delete-account`
+
+Still called from the Base44 frontend but with no matching Supabase Edge Function identified in the current project:
+- `syncCardCatalog`
+- `discordSyncCommands`
+- `githubPulls`
+- `integrationStatus`
+- `deployPreview`
+- `adminAccounts` is already covered by the deployed `admin-accounts` function, but the frontend invocation and request/response contract still need to be ported and verified.
+
+The Discord admin UI also calls a hard-coded Base44-hosted endpoint for Discord interactions. That integration needs a deliberate replacement and secret-management design; do not move bot tokens or GitHub credentials into the browser.
+
+### Authorization findings that affect sequencing
+
+- All 18 application tables currently have RLS enabled, but this alone does not mean every existing frontend operation is authorized.
+- Player-owned tables commonly use `user_email` / `owner_email` and `private.current_user_email()`. New code should transition ownership to Auth UUIDs rather than treating mutable email as a durable foreign key.
+- `matches` currently has no participant update policy. Directly porting the existing client-side match mutations to Supabase will fail under RLS; broad participant update access would also expose trusted game state to tampering.
+- `achievement_claims`, `card_unlocks`, and `match_results` currently restrict writes to admins. Reward granting and match-result recording must remain server-authoritative.
+- `profiles` uses UUID ownership already, but the legacy profile/account claim process still has to provision Auth users and preserve the `legacy_id` mapping.
+- Supabase tables are currently empty; no live player data or Auth accounts have been imported.
+
+These findings mean the next backend milestone is not a generic CRUD wrapper. It is a set of narrowly scoped, tested game operations (match commands, rewards, result recording, profile/deck/friend/invite/presence access) with RLS or Edge Function authorization that preserves game integrity.
 
 ## Why auth cannot be switched in isolation
 
