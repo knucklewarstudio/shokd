@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
+import { isSupabaseAuthEnabled } from '@/lib/supabaseAuthRedirects';
+import supabase from '@/api/supabaseClient';
 import AdminAccounts from '@/components/admin/AdminAccounts';
 import AdminTournaments from '@/components/admin/AdminTournaments';
 import AdminCardSets from '@/components/admin/AdminCardSets';
@@ -26,29 +28,76 @@ const TABS = [
 ];
 
 const HINTS = {
-  accounts: 'Every app user, their record, and their credit balance.',
+  accounts: 'Supabase Auth users, their player profiles, and credit balances.',
   tournaments: 'Open events, seats and credit prizes.',
-  sets: 'Build a new card set \u2014 it becomes a crate in the supply shop.',
+  sets: 'Build a new card set — it becomes a crate in the supply shop.',
   properties: 'Invent a property: its rules text, and the engine behaviour it resolves.',
   maps: 'Paint a Grid: start spaces, special Nodes, then publish it to the launch menu.',
   discord: 'The Shokd bot: card lookup, standings and tournament sign-ups from Discord.',
-  pulls: 'Open pull requests on the Shokd repository \u2014 review, merge, close or reopen them.',
-  status: 'One place to check GitHub, Supabase, Discord, Base44, email delivery and preview deployment.',
+  pulls: 'Open pull requests on the Shokd repository — review, merge, close or reopen them.',
+  status: 'One place to check GitHub, Supabase, Discord, email delivery and preview deployment.',
   theme: 'Switch on the site-wide holiday theme and its crate.',
 };
 
 export default function Admin() {
   const { user } = useAuth();
   const [tab, setTab] = useState('accounts');
+  const [supabaseRole, setSupabaseRole] = useState(null);
+  const [roleLoading, setRoleLoading] = useState(isSupabaseAuthEnabled);
 
-  if (user?.role !== 'admin') {
+  useEffect(() => {
+    if (!isSupabaseAuthEnabled) {
+      setRoleLoading(false);
+      return undefined;
+    }
+
+    let active = true;
+    if (!user?.id) {
+      setSupabaseRole(null);
+      setRoleLoading(false);
+      return undefined;
+    }
+
+    setRoleLoading(true);
+    supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          console.error('Admin role lookup failed:', error);
+          setSupabaseRole(null);
+        } else {
+          setSupabaseRole(data?.role || null);
+        }
+        setRoleLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const isAdmin = isSupabaseAuthEnabled ? supabaseRole === 'admin' : user?.role === 'admin';
+
+  if (roleLoading) {
+    return (
+      <div className="min-h-screen bg-background px-4 py-20">
+        <p className="text-center font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          Verifying administrator access…
+        </p>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
     return (
       <div className="min-h-screen bg-background px-4 py-20">
         <div className="mx-auto max-w-md rounded-2xl border border-border/70 bg-card/40 p-6 text-center">
           <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-opponent/80">Restricted</p>
           <h1 className="mt-3 font-display text-2xl font-medium tracking-tight">Admins only</h1>
           <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
-            This panel manages credits, accounts, tournaments and card sets.
+            This panel manages accounts, tournaments and card sets.
           </p>
           <Link
             to="/"
