@@ -16,7 +16,7 @@ export default function SupabaseRegister() {
   const [confirm,setConfirm]=useState('');
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(false);
-  const [sent,setSent]=useState(false);
+  const [sent,setSent]=useState(false);\n  const [resending,setResending]=useState(false);
 
   const submit=async(event)=>{
     event.preventDefault();setError('');
@@ -30,9 +30,10 @@ export default function SupabaseRegister() {
     }catch(err){setError(err.message||'Unable to create your account.');}
     finally{setLoading(false);}
   };
+  const resend=async()=>{setError('');setResending(true);try{const {error:resendError}=await supabaseAuth.resendSignupConfirmation(email,authRedirectUrl('auth/callback'));if(resendError)throw resendError;}catch(err){setError(err.message||'Unable to resend confirmation email.');}finally{setResending(false);}};
   const google=async()=>{setError('');try{const {error:oauthError}=await supabaseAuth.signInWithGoogle(authRedirectUrl('auth/callback'));if(oauthError)throw oauthError;}catch(err){setError(err.message||'Unable to continue with Google.');}};
   return <AuthLayout icon={sent?Mail:UserPlus} title={sent?'Verify your email':'Create your account'} subtitle={sent?'We sent a confirmation link. Open it to activate your Shokd login.':'Choose your public username and account credentials.'} footer={<><span>Already registered? </span><Link to="/login" className="text-primary font-medium hover:underline">Log in</Link></>}>
-    {sent ? <div className="text-center text-sm text-foreground space-y-3"><p>Check your inbox for a confirmation link. The link returns you to Shokd to finish signing in.</p><p className="text-xs text-muted-foreground">If it does not arrive, check spam and use the resend option on the confirmation screen.</p></div> : <>
+    {sent ? <div className="text-center text-sm text-foreground space-y-3"><p>Check your inbox for a confirmation link. The link returns you to Shokd to finish signing in.</p><p className="text-xs text-muted-foreground">Check your spam folder if it does not arrive.</p>{error&&<p role="alert" className="text-sm text-destructive">{error}</p>}<Button variant="outline" className="w-full" onClick={resend} disabled={resending}>{resending?<><Loader2 className="w-4 h-4 mr-2 animate-spin"/>Resending...</>:'Resend confirmation email'}</Button></div> : <>
       <Button variant="outline" className="w-full h-12 mb-6" onClick={google}><GoogleIcon className="w-5 h-5 mr-2"/>Continue with Google</Button>
       {error&&<div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
       <form onSubmit={submit} className="space-y-4">
