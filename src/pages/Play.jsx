@@ -43,6 +43,8 @@ import PauseMenu from '@/components/game/PauseMenu';
 import GameOverOverlay from '@/components/game/GameOverOverlay';
 import MatchSetup from '@/components/game/MatchSetup';
 import OnlineLobby from '@/components/game/OnlineLobby';
+import SupabaseOnlineLobby from '@/components/game/SupabaseOnlineLobby';
+import supabaseOnlineDuel from '@/game/supabaseOnlineDuel';
 import MatchChat from '@/components/game/MatchChat';
 import TargetCard from '@/components/game/TargetCard';
 import ControllerHint from '@/components/game/ControllerHint';
@@ -78,6 +80,8 @@ export default function Play() {
     createGame
   );
   const [match, setMatch] = useState(null);
+  const [supabaseUser, setSupabaseUser] = useState(null);
+  const onlineActionRef = useRef(false);
   const [onlineState, setOnlineState] = useState(null);
   const [selection, setSelection] = useState(null);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -86,8 +90,9 @@ export default function Play() {
 
   const online = stage === 'game' && !!match && !!onlineState;
   const state = online ? onlineState : localState;
-  const mySide = online ? sideForSeat(match, user?.email) : null;
+  const mySide = online ? match?.__supabaseSide || sideForSeat(match, user?.email) : null;
   const spectating = online && !mySide;
+  const canUseOnline = isAuthenticated || !!supabaseUser;
   const homeSide = online ? mySide || 'player' : 'player';
   const allySides = alliesOf(state, homeSide);
   const enemySides = enemiesOf(state, homeSide);
@@ -111,7 +116,7 @@ export default function Play() {
       ? 'Free-for-all'
       : 'Practice Bot';
 
-  // Account preferences set the defaults on the New match screen.
+  // A Supabase session enables the server-authoritative duel path independently of legacy Base44 auth.\n  useEffect(() => {\n    let active = true;\n    supabaseOnlineDuel.getUser().then((next) => { if (active) setSupabaseUser(next); }).catch(() => { if (active) setSupabaseUser(null); });\n    return () => { active = false; };\n  }, []);\n\n  // Account preferences set the defaults on the New match screen.
   useEffect(() => {
     if (!isAuthenticated) return;
     let cancelled = false;
@@ -187,7 +192,7 @@ export default function Play() {
   }, [state.turn, state.winner]);
 
   useEffect(() => {
-    if (!state.winner || statsRef.current || !isAuthenticated) return;
+    if (!state.winner || statsRef.current) return;\n    if (online && match?.__supabase) { statsRef.current = true; return; }\n    if (!isAuthenticated) return;
     statsRef.current = true;
     if (online) {
       if (!mySide) return;
@@ -576,7 +581,7 @@ export default function Play() {
   function startMatch(next) {
     setPaused(false);
     if (next.mode === 'online') {
-      if (!isAuthenticated) return;
+      if (!canUseOnline) return;
       setPrefs(next);
       setStage('lobby');
       return;
@@ -650,7 +655,7 @@ export default function Play() {
         <MatchSetup
           prefs={prefs}
           deckSize={deckSize}
-          isAuthenticated={isAuthenticated}
+          isAuthenticated={canUseOnline}
           onStart={startMatch}
           onOpenRules={() => setRulesOpen(true)}
         />
