@@ -197,12 +197,6 @@ export default function AdminStatus() {
 
         <div className="mt-3 space-y-2">
           <StatusRow
-            title="Base44 platform"
-            state={loading ? 'checking' : status ? 'ok' : 'off'}
-            details={[{ label: 'Backend', value: status ? 'Admin status function responding' : 'Unavailable' }, { label: 'Auth provider', value: import.meta.env.VITE_AUTH_PROVIDER === 'supabase' ? 'Supabase' : 'Base44' }]}
-            note={error || null}
-          />
-          <StatusRow
             title="GitHub"
             state={loading ? 'checking' : github?.connected ? 'ok' : 'off'}
             details={githubDetails}
