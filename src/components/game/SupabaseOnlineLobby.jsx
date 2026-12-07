@@ -61,8 +61,12 @@ export default function SupabaseOnlineLobby({ deckList, scenario, variant = 'cla
         const joined = await supabaseOnlineDuel.joinLobby(clean, deckList);
         accept(joined);
       } catch (joinError) {
-        const resumed = await supabaseOnlineDuel.getMatchByCode(clean);
-        accept(resumed || (() => { throw joinError; })());
+        try {
+          const resumed = await supabaseOnlineDuel.getMatchByCode(clean);
+          accept(resumed);
+        } catch {
+          throw joinError;
+        }
       }
     } catch (err) {
       setError(lobbyError(err));
@@ -79,12 +83,12 @@ export default function SupabaseOnlineLobby({ deckList, scenario, variant = 'cla
   }, [initialCode, join]);
 
   const create = async () => {
-    setBusy(true);
-    setError('');
     if (!supportedVariant) {
       setError('Supabase online currently supports 1v1 Classic and Control duels. Other formats are not migrated yet.');
       return;
     }
+    setBusy(true);
+    setError('');
     try {
       const result = await supabaseOnlineDuel.createLobby({
         deckList,
