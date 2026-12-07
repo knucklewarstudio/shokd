@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabaseAuth } from "@/lib/supabaseAuth";
+import { useAuth } from "@/lib/AuthContext";
 
 export default function ClaimAccount() {
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const [verified, setVerified] = useState(false);
   const [email, setEmail] = useState("");
@@ -16,6 +18,10 @@ export default function ClaimAccount() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (user?.email) setEmail(user.email.trim().toLowerCase());
+  }, [user?.email]);
 
   useEffect(() => {
     if (searchParams.get("confirmed") !== "1") return undefined;
@@ -53,8 +59,11 @@ export default function ClaimAccount() {
     setLoading(true);
     try {
       const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}claim-account?confirmed=1`;
+      if (!user?.email || email !== user.email.trim().toLowerCase()) {
+        throw new Error("Sign in to your original Shokd account before claiming it.");
+      }
       const { error: signUpError } = await supabaseAuth.claimExistingAccount({
-        email,
+        email: user.email,
         password,
         emailRedirectTo: redirectTo,
       });
@@ -73,7 +82,7 @@ export default function ClaimAccount() {
       title={submitted ? (verified ? "Account verified" : "Check your email") : "Claim your existing account"}
       subtitle={submitted
         ? (verified ? "Your Supabase identity is ready for the migration." : "Verify the email address to secure your new Shokd login.")
-        : "Use the exact email address associated with your original Shokd account."}
+        : "Sign in to your original Shokd account first. Its email will be used automatically."}
       footer={
         <Link to="/login" className="text-primary font-medium hover:underline">
           <ArrowLeft className="w-3 h-3 inline mr-1" />Back to log in
@@ -117,7 +126,7 @@ export default function ClaimAccount() {
                   autoFocus
                   placeholder="you@example.com"
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  readOnly
                   className="pl-10 h-12"
                   required
                 />
