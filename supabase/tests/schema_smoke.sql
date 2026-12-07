@@ -31,6 +31,88 @@ begin
   if rls_disabled is not null then
     raise exception 'RLS is not enabled on: %', array_to_string(rls_disabled, ', ');
   end if;
+
+  -- Verify UUID ownership migration structure and policy boundaries. These
+  -- checks deliberately inspect the installed catalog rather than trusting
+  -- migration application alone.
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'card_unlocks'
+      and column_name = 'owner_id' and data_type = 'uuid'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'achievement_claims'
+      and column_name = 'owner_id' and data_type = 'uuid'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'player_presence'
+      and column_name = 'owner_id' and data_type = 'uuid'
+  ) then
+    raise exception 'Progression and presence tables must have UUID owner_id columns';
+  end if;
+
+  if to_regclass('public.card_unlocks_owner_id_created_idx') is null
+     or to_regclass('public.achievement_claims_owner_id_created_idx') is null
+     or to_regclass('public.player_presence_owner_id_unique') is null then
+    raise exception 'UUID ownership indexes are missing';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'card_unlocks'
+      and policyname = 'card_unlocks_owner_read' and cmd = 'SELECT'
+      and qual ilike '%owner_id%' and qual ilike '%auth.uid%'
+      and qual ilike '%private.is_admin%'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'achievement_claims'
+      and policyname = 'achievement_claims_owner_read' and cmd = 'SELECT'
+      and qual ilike '%owner_id%' and qual ilike '%auth.uid%'
+      and qual ilike '%private.is_admin%'
+  ) then
+    raise exception 'Progression reads must be UUID-scoped with admin access';
+  end if;
+
+  if exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename in ('card_unlocks', 'achievement_claims')
+      and cmd in ('INSERT', 'UPDATE', 'DELETE')
+      and (
+        (qual is not null and qual not ilike '%private.is_admin%')
+        or (with_check is not null and with_check not ilike '%private.is_admin%')
+      )
+  ) then
+    raise exception 'Player progression writes must remain admin/server controlled';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'player_presence'
+      and policyname = 'presence_owner_insert' and cmd = 'INSERT'
+      and with_check ilike '%owner_id%' and with_check ilike '%auth.uid%'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'player_presence'
+      and policyname = 'presence_owner_update' and cmd = 'UPDATE'
+      and qual ilike '%owner_id%' and qual ilike '%auth.uid%'
+      and with_check ilike '%owner_id%' and with_check ilike '%auth.uid%'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'player_presence'
+      and policyname = 'presence_owner_delete' and cmd = 'DELETE'
+      and qual ilike '%owner_id%' and qual ilike '%auth.uid%'
+  ) then
+    raise exception 'Presence writes must be restricted to the matching Auth UUID';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'player_presence'
+      and policyname = 'presence_authenticated_read' and cmd = 'SELECT'
+      and qual = 'true'
+  ) then
+    raise exception 'Authenticated players must retain presence reads';
+  end if;
   if has_table_privilege('anon', 'public.matches', 'SELECT')
      or has_table_privilege('authenticated', 'public.matches', 'SELECT') then
     raise exception 'Raw matches rows must not be selectable by browser roles because game_state contains hidden cards';

@@ -1,8 +1,9 @@
 # Supabase player data foundation
 
-This change introduces the first UUID-owned player-data adapter without changing
-the active runtime. Existing Profile and Deck screens continue to use the legacy
-backend until the coordinated authentication/data cutover.
+This change introduces UUID-owned player data adapters and schema boundaries
+without changing the active runtime. Existing Profile, Deck, collection,
+achievement, and presence screens continue to use the legacy backend until the
+coordinated authentication/data cutover.
 
 ## Profiles
 
@@ -32,10 +33,28 @@ backend until the coordinated authentication/data cutover.
 - Row-level security scopes player deck operations to `auth.uid()`; admins
   retain administrative access.
 
+## Progression and presence
+
+- Migration `20261207017000_player_progression_uuid_ownership.sql` adds
+  nullable `owner_id` UUID foreign keys to `card_unlocks`,
+  `achievement_claims`, and `player_presence`.
+- Existing rows are associated only when their legacy email matches a current
+  Supabase Auth user's email. Unmatched rows remain unowned for the verified
+  account-claim/import process.
+- Player reads for card unlocks and achievement claims are scoped by
+  `owner_id = auth.uid()`. Administrative reward-management policies remain.
+- Players cannot directly insert, update, or delete card unlocks or achievement
+  claims. Reward issuance remains server/admin controlled.
+- Presence insert/update/delete policies require the caller's UUID to match
+  `owner_id`; the unique owner index permits one presence row per account.
+  Authenticated players retain presence reads for online status.
+- Legacy email columns remain temporarily for import reconciliation and are
+  not used as the new ownership authorization boundary.
+
 ## Release boundary
 
-The migration file is not applied to the hosted database by this PR. The new
-adapter is not wired into the active UI because `AuthContext`, the profile
-screen, and deck screen still use the legacy session. Do not deploy the
-adapter until the username and deck migrations are applied and authenticated
-integration tests pass. No player data is imported by this change.
+These migration files are not applied to the hosted database by this PR. The
+new adapters are not wired into the active UI because the app still uses the
+legacy session for player data. Do not deploy the adapters until the relevant
+migrations are applied and authenticated integration tests pass. No player
+data is imported by this change.
