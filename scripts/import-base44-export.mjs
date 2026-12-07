@@ -89,7 +89,7 @@ function normalize(entity,row,errors){
   return out;
 }
 function parseCsv(text,file){
-  const source=text.replace(/^\\uFEFF/,'');
+  const source=text.replace(/^\uFEFF/,'');
   if(!source.trim())return[];
   const rows=[];let row=[],field='',quoted=false;
   for(let i=0;i<source.length;i++){
@@ -100,8 +100,8 @@ function parseCsv(text,file){
       else field+=ch;
     }else if(ch==='"'){quoted=true;}
     else if(ch===','){row.push(field);field='';}
-    else if(ch==='\\n'||ch==='\\r'){
-      if(ch==='\\r'&&source[i+1]==='\\n')i++;
+    else if(ch==='\n'||ch==='\\r'){
+      if(ch==='\\r'&&source[i+1]==='\n')i++;
       row.push(field);field='';
       if(row.some(value=>value!==''))rows.push(row);
       row=[];
