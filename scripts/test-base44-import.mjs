@@ -45,7 +45,7 @@ try{
   result=run();
   assert.equal(result.status,2);
   assert.match(result.stderr,/Missing required export file: User.json/);
-  process.stdout.write('Base44 migration dry-run tests passed (valid export, malformed JSON, missing FK, missing entity file).\\n');
+  process.stdout.write('Base44 migration dry-run tests passed (valid export, malformed JSON, missing FK, missing entity file).\n');
 } finally {
   await rm(temp,{recursive:true,force:true});
 }
