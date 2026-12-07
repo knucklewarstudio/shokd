@@ -27,6 +27,7 @@ const Tutorial = lazy(() => import('@/pages/Tutorial'));
 const Deck = lazy(() => import('@/pages/Deck'));
 const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
+const ClaimAccount = lazy(() => import('@/pages/ClaimAccount'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 const Mfa = lazy(() => import('@/pages/Mfa'));
@@ -81,6 +82,7 @@ const AppRoutes = () => (
     {/* Auth */}
     <Route path="/login" element={<Login />} />
     <Route path="/register" element={<Register />} />
+    <Route path="/claim-account" element={<ClaimAccount />} />
     <Route path="/forgot-password" element={<ForgotPassword />} />
     <Route path="/reset-password" element={<ResetPassword />} />
     <Route path="/mfa" element={<Mfa />} />
