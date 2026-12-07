@@ -20,7 +20,7 @@ From the repository root:
 
     node scripts/import-base44-export.mjs --input ./private/base44-export
 
-The default mode makes no network calls and performs no writes. It checks export structure,
+The default mode makes no network calls and performs no writes. It checks JSON/CSV structure,
 legacy IDs, JSON-encoded fields, normalized email addresses, and references between
 tournaments, matches, invites, chat messages, and tournament entries. It prints entity counts
 and validation errors.
