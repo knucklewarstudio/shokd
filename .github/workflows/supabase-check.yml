@@ -52,7 +52,13 @@ jobs:
           deno check supabase/functions/leaderboard/index.ts
           deno check supabase/functions/admin-accounts/index.ts
           deno check supabase/functions/record-tournament-result/index.ts
-          deno check supabase/functions/record-online-duel-result/index.ts\n          deno check supabase/functions/create-online-duel/index.ts\n          deno check supabase/functions/join-online-duel/index.ts\n          deno check supabase/functions/set-online-duel-ready/index.ts\n          deno check supabase/functions/start-online-duel/index.ts\n          deno check supabase/functions/play-online-duel-action/index.ts\n          deno check supabase/functions/get-online-duel/index.ts
+          deno check supabase/functions/record-online-duel-result/index.ts
+          deno check supabase/functions/create-online-duel/index.ts
+          deno check supabase/functions/join-online-duel/index.ts
+          deno check supabase/functions/set-online-duel-ready/index.ts
+          deno check supabase/functions/start-online-duel/index.ts
+          deno check supabase/functions/play-online-duel-action/index.ts
+          deno check supabase/functions/get-online-duel/index.ts
           deno check supabase/functions/delete-account/index.ts
 
       - name: Start local Supabase
