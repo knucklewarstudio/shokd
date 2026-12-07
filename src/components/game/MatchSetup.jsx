@@ -185,7 +185,7 @@ export default function MatchSetup({ prefs, deckSize, isAuthenticated, onStart, 
                     onClick={() => chooseMode(mode.id)}
                     data-mode={mode.id}
                     data-selected={selected ? 'true' : 'false'}
-                    className={`group relative isolate min-h-[170px] overflow-hidden rounded-xl border p-4 text-left transition-all duration-300 sm:min-h-[210px] ${selected ? 'border-primary/70 shadow-[0_0_30px_hsl(var(--primary)/0.10)] lg:col-span-2' : 'border-border/80 hover:-translate-y-1 hover:border-white/25'}`}
+                    className={`group relative isolate min-h-[210px] overflow-hidden rounded-none [clip-path:polygon(12%_0,100%_0,88%_100%,0_100%)] border p-5 text-left transition-all duration-300 ${selected ? 'border-primary/70 shadow-[0_0_30px_hsl(var(--primary)/0.10)]' : 'border-border/80 hover:-translate-y-1 hover:border-white/25'}`}
                     style={{ boxShadow: selected ? `0 0 34px ${art.glow}` : undefined }}
                   >
                     <div className={`absolute inset-0 -z-20 bg-gradient-to-br ${art.tint}`} />
@@ -235,7 +235,7 @@ export default function MatchSetup({ prefs, deckSize, isAuthenticated, onStart, 
                 {maps.map((map, index) => {
                   const selected = local.map === map.id;
                   return (
-                    <button key={map.id} type="button" aria-pressed={selected} onClick={() => setLocal((current) => ({ ...current, map: map.id, size: map.rows && map.cols ? Math.max(map.rows, map.cols) : current.size }))} className={`group flex min-h-[76px] items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-all ${selected ? 'border-primary/70 bg-primary/[0.08]' : 'border-border bg-card/40 hover:border-foreground/30'}`}>
+                    <button key={map.id} type="button" aria-pressed={selected} onClick={() => setLocal((current) => ({ ...current, map: map.id, size: map.rows && map.cols ? Math.max(map.rows, map.cols) : current.size }))} className={`group flex min-h-[76px] items-center justify-between gap-3 rounded-none [clip-path:polygon(6%_0,100%_0,94%_100%,0_100%)] border px-6 py-3 text-left transition-all ${selected ? 'border-primary/70 bg-primary/[0.08]' : 'border-border bg-card/40 hover:border-foreground/30'}`}>
                       <div>
                         <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-muted-foreground/60">Arena 0{index + 1}</span>
                         <p className={`mt-1 font-heading text-sm font-medium ${selected ? 'text-primary' : 'text-foreground'}`}>{map.name}</p>
