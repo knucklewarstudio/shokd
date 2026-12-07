@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ExternalLink, Loader2, RefreshCw, Rocket } from 'lucide-react';
 import { getSetting, loadSiteConfig, saveSetting } from '@/game/siteConfig';
 import StatusRow from './StatusRow';
+import { supabaseUrl, supabasePublishableKey } from '@/api/supabaseClient';
 
 const CARD = 'rounded-2xl border border-border/70 bg-card/40 p-5';
 
@@ -17,6 +18,7 @@ export default function AdminStatus() {
   const [preview, setPreview] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState('');
+  const [supabaseStatus, setSupabaseStatus] = useState({ loading: true, auth: null, database: null, checkedAt: null });
 
   const check = useCallback(async (target) => {
     setLoading(true);
@@ -31,6 +33,36 @@ export default function AdminStatus() {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  const checkSupabase = useCallback(async () => {
+    setSupabaseStatus((current) => ({ ...current, loading: true }));
+    const checkEndpoint = async (path) => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      try {
+        const response = await fetch(`${supabaseUrl}${path}`, {
+          method: 'GET',
+          headers: { apikey: supabasePublishableKey },
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          const body = await response.text().catch(() => '');
+          throw new Error(`HTTP ${response.status}${body ? `: ${body.slice(0, 160)}` : ''}`);
+        }
+        return { connected: true, error: null };
+      } catch (err) {
+        return { connected: false, error: err.name === 'AbortError' ? 'Request timed out' : (err.message || 'Service unreachable') };
+      } finally {
+        clearTimeout(timeout);
+      }
+    };
+
+    const [auth, database] = await Promise.all([
+      checkEndpoint('/auth/v1/health'),
+      checkEndpoint('/rest/v1/'),
+    ]);
+    setSupabaseStatus({ loading: false, auth, database, checkedAt: new Date().toISOString() });
   }, []);
 
   const checkPreview = useCallback(async (action = 'status') => {
@@ -56,11 +88,12 @@ export default function AdminStatus() {
       setDraft(stored);
       check(stored);
       checkPreview('status');
+      checkSupabase();
     });
     return () => {
       cancelled = true;
     };
-  }, [check, checkPreview]);
+  }, [check, checkPreview, checkSupabase]);
 
   async function saveRepo(event) {
     event.preventDefault();
@@ -98,6 +131,12 @@ export default function AdminStatus() {
   }
 
   const discordDetails = [];
+  const supabaseDetails = [
+    { label: 'Project', value: supabaseUrl.replace(/^https?:\\/\\//, '').replace(/\\.supabase\\.co.*$/, '') },
+    { label: 'Auth API', value: supabaseStatus.auth?.connected ? 'Responding' : supabaseStatus.auth?.error || 'Checking' },
+    { label: 'Database API', value: supabaseStatus.database?.connected ? 'Responding' : supabaseStatus.database?.error || 'Checking' },
+    { label: 'Auth mode', value: import.meta.env.VITE_AUTH_PROVIDER === 'supabase' ? 'Supabase' : 'Base44 (default)' },
+  ];
   if (discord?.bot) {
     discordDetails.push({
       label: 'Bot',
@@ -119,8 +158,8 @@ export default function AdminStatus() {
           </div>
           <button
             type="button"
-            onClick={() => check(repo)}
-            disabled={loading}
+            onClick={() => { check(repo); checkSupabase(); }}
+            disabled={loading || supabaseStatus.loading}
             className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
           >
             {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
@@ -162,6 +201,14 @@ export default function AdminStatus() {
             note={github?.error}
           />
           <StatusRow
+            title="Supabase"
+            state={supabaseStatus.loading ? 'checking' : supabaseStatus.auth?.connected && supabaseStatus.database?.connected ? 'ok' : 'off'}
+            details={supabaseDetails}
+            note={!supabaseStatus.loading && (!supabaseStatus.auth?.connected || !supabaseStatus.database?.connected)
+              ? [supabaseStatus.auth?.error && `Auth: ${supabaseStatus.auth.error}`, supabaseStatus.database?.error && `Database: ${supabaseStatus.database.error}`].filter(Boolean).join(' · ')
+              : null}
+          />
+          <StatusRow
             title="Discord bot"
             state={loading ? 'checking' : discord?.connected ? 'ok' : 'off'}
             details={discordDetails}
@@ -171,6 +218,7 @@ export default function AdminStatus() {
 
         <p className="mt-3 font-mono text-[8.5px] uppercase tracking-[0.16em] text-muted-foreground/60">
           {checkedAt ? `Checked at ${checkedAt}` : 'Reading connections'}
+          {supabaseStatus.checkedAt ? ` · Supabase checked at ${new Date(supabaseStatus.checkedAt).toLocaleTimeString()}` : ''}
         </p>
       </div>
 
