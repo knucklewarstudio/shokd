@@ -18,7 +18,7 @@ export default function SupabaseAuthCallback(){
    const destination=params.get('flow')==='recovery'
      ? ((import.meta.env.BASE_URL||'/').replace(/\\/?$/, '/')+'reset-password')
      : !data.user.user_metadata?.username
-       ? ((import.meta.env.BASE_URL||'/').replace(/\\/?$/, '/')+'complete-profile')
+       ? ((import.meta.env.BASE_URL||'/').replace(/\\/?$/, '/')+'complete-profile?returnTo='+encodeURIComponent(resolveAuthReturnTo(params.get('returnTo'),import.meta.env.BASE_URL||'/')))
        : resolveAuthReturnTo(params.get('returnTo'),import.meta.env.BASE_URL||'/');
    window.setTimeout(()=>{if(active)window.location.assign(destination);},1200);
  }catch(error){if(!active)return;setStatus('error');setMessage(error.message||'Unable to complete sign-in.');}};
