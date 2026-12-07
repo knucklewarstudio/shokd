@@ -52,6 +52,7 @@ jobs:
           deno check supabase/functions/leaderboard/index.ts
           deno check supabase/functions/admin-accounts/index.ts
           deno check supabase/functions/record-tournament-result/index.ts
+          deno check supabase/functions/record-online-duel-result/index.ts
           deno check supabase/functions/delete-account/index.ts
 
       - name: Start local Supabase
