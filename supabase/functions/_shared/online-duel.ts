@@ -14,16 +14,16 @@ export function json(body: unknown, status = 200) {
   });
 }
 
-export async function authenticate(req: Request) {
+type AuthResult = { ok: true; user: any; email: string; service: any } | { ok: false; response: Response };\n\nexport async function authenticate(req: Request): Promise<AuthResult> {
   const token = req.headers.get('Authorization')?.match(/^Bearer\\s+(.+)$/i)?.[1];
-  if (!token) return { error: json({ error: 'Unauthorized' }, 401) };
+  if (!token) return { ok: false, response: json({ error: 'Unauthorized' }, 401) };
 
   const url = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !anonKey || !serviceRoleKey) {
     console.error('Online duel environment is incomplete');
-    return { error: json({ error: 'Server configuration error' }, 500) };
+    return { ok: false, response: json({ error: 'Server configuration error' }, 500) };
   }
 
   const authClient = createClient(url, anonKey, {
@@ -35,7 +35,7 @@ export async function authenticate(req: Request) {
   });
   const { data, error } = await authClient.auth.getUser(token);
   if (error || !data.user?.email) return { error: json({ error: 'Unauthorized' }, 401) };
-  return { user: data.user, email: data.user.email.trim().toLowerCase(), service };
+  return { ok: true, user: data.user, email: data.user.email.trim().toLowerCase(), service };
 }
 
 export async function readBody(req: Request) {
@@ -112,7 +112,7 @@ export async function validateDeck(service: any, email: string, value: unknown) 
   const seen = new Set<string>();
   let total = 0;
   const starter = new Set(DECK_LIST.map(([id]) => id));
-  const { data: unlocks, error } = await service.from('card_unlocks').select('card_id').eq('user_email', email);
+  const { data: unlocks, error } = await service.from('card_unlocks').select('card_id').ilike('user_email', email);
   if (error) throw error;
   const unlocked = new Set((unlocks || []).map((row: any) => row.card_id));
   for (const entry of value) {
