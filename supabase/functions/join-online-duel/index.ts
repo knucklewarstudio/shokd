@@ -22,7 +22,9 @@ Deno.serve(async (req: Request) => {
     if (found.host_email?.toLowerCase() === auth.email) return json({ error: 'The host cannot join their own lobby twice.' }, 409);
     if (found.guest_email) return json({ error: 'This lobby is full.' }, 409);
 
-    const { data: profile, error: profileError } = await auth.service.from('profiles').select('display_name').eq('id', auth.user.id).maybeSingle();\n    if (profileError) throw profileError;\n    if (!profile) return json({ error: 'The signed-in account does not have a player profile.' }, 403);
+    const { data: profile, error: profileError } = await auth.service.from('profiles').select('display_name').eq('id', auth.user.id).maybeSingle();
+    if (profileError) throw profileError;
+    if (!profile) return json({ error: 'The signed-in account does not have a player profile.' }, 403);
     const guestName = profile?.display_name || auth.user.user_metadata?.full_name || auth.email.split('@')[0];
     const { data, error } = await auth.service.from('matches').update({
       guest_email: auth.email,
