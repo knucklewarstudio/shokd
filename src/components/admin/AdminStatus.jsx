@@ -130,9 +130,11 @@ export default function AdminStatus() {
     githubDetails.push({ label: 'Repository', value: 'Not set' });
   }
 
-  const discordDetails = [];
+  const discordDetails = [{ label: 'Developer portal', value: 'Open Discord apps', href: 'https://discord.com/developers/applications' }];
+  const supabaseProjectRef = new URL(supabaseUrl).hostname.replace('.supabase.co', '');
+  const supabaseDashboard = `https://supabase.com/dashboard/project/${supabaseProjectRef}`;
   const supabaseDetails = [
-    { label: 'Project', value: new URL(supabaseUrl).hostname.replace('.supabase.co', '') },
+    { label: 'Project', value: supabaseProjectRef, href: supabaseDashboard },
     { label: 'Auth API', value: supabaseStatus.auth?.connected ? 'Responding' : supabaseStatus.auth?.error || 'Checking' },
     { label: 'Database API', value: supabaseStatus.database?.connected ? 'Responding' : supabaseStatus.database?.error || 'Checking' },
     { label: 'Auth mode', value: import.meta.env.VITE_AUTH_PROVIDER === 'supabase' ? 'Supabase' : 'Base44 (default)' },
@@ -158,7 +160,7 @@ export default function AdminStatus() {
           </div>
           <button
             type="button"
-            onClick={() => { check(repo); checkSupabase(); }}
+            onClick={() => { check(repo); checkSupabase(); checkPreview('status'); }}
             disabled={loading || supabaseStatus.loading}
             className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
           >
@@ -195,6 +197,12 @@ export default function AdminStatus() {
 
         <div className="mt-3 space-y-2">
           <StatusRow
+            title="Base44 platform"
+            state={loading ? 'checking' : status ? 'ok' : 'off'}
+            details={[{ label: 'Backend', value: status ? 'Admin status function responding' : 'Unavailable' }, { label: 'Auth provider', value: import.meta.env.VITE_AUTH_PROVIDER === 'supabase' ? 'Supabase' : 'Base44' }]}
+            note={error || null}
+          />
+          <StatusRow
             title="GitHub"
             state={loading ? 'checking' : github?.connected ? 'ok' : 'off'}
             details={githubDetails}
@@ -209,16 +217,32 @@ export default function AdminStatus() {
               : null}
           />
           <StatusRow
+            title="Email / SMTP"
+            state="unknown"
+            details={[{ label: 'Provider', value: 'Supabase Auth SMTP' }, { label: 'Delivery test', value: 'Not verified' }, { label: 'Settings', value: 'Open Supabase project', href: `${supabaseDashboard}/auth/templates` }]}
+            note="Configuration is managed in Supabase. A successful API health check does not prove email delivery."
+          />
+          <StatusRow
             title="Discord bot"
             state={loading ? 'checking' : discord?.connected ? 'ok' : 'off'}
             details={discordDetails}
             note={discord?.error}
           />
+          <StatusRow
+            title="GitHub Pages deployment"
+            state={previewLoading ? 'checking' : preview?.workflow?.status === 'completed' && preview?.workflow?.conclusion === 'success' ? 'ok' : preview?.workflow?.status && preview?.workflow?.status !== 'completed' ? 'checking' : 'off'}
+            details={[
+              { label: 'Preview', value: 'Open Shokd preview', href: 'https://knucklewarstudio.github.io/shokd/' },
+              ...(preview?.workflow ? [{ label: 'Latest run', value: `${preview.workflow.status}${preview.workflow.conclusion ? ` · ${preview.workflow.conclusion}` : ''}`, href: preview.workflow.html_url }] : []),
+            ]}
+            note={previewError || preview?.message || (preview?.workflow?.conclusion && preview.workflow.conclusion !== 'success' ? 'Latest deployment did not succeed.' : null)}
+          />
         </div>
 
         <p className="mt-3 font-mono text-[8.5px] uppercase tracking-[0.16em] text-muted-foreground/60">
           {checkedAt ? `Checked at ${checkedAt}` : 'Reading connections'}
-          {supabaseStatus.checkedAt ? ` · Supabase checked at ${new Date(supabaseStatus.checkedAt).toLocaleTimeString()}` : ''}
+          {supabaseStatus.checkedAt ? ` · Supabase ${new Date(supabaseStatus.checkedAt).toLocaleTimeString()}` : ''}
+          {preview?.workflow?.updated_at ? ` · Deploy ${new Date(preview.workflow.updated_at).toLocaleTimeString()}` : ''}
         </p>
       </div>
 
