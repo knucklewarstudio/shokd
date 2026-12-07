@@ -16,7 +16,14 @@ Deno.serve(async (req: Request) => {
     else if (match.guest_email?.toLowerCase() === auth.email) side = 'bot';
     else return json({ error: 'Only a seated player can view this duel.' }, 403);
 
-    if (match.status === 'finished' && match.mode === 'duel') {\n      const { error: resultError } = await auth.service.rpc('record_online_duel_result', {\n        p_match_id: matchId,\n        p_user_id: auth.user.id,\n      });\n      if (resultError) console.error('Finished duel stat retry failed:', resultError);\n    }\n    const state = match.game_state && typeof match.game_state === 'object'
+    if (match.status === 'finished' && match.mode === 'duel') {
+      const { error: resultError } = await auth.service.rpc('record_online_duel_result', {
+        p_match_id: matchId,
+        p_user_id: auth.user.id,
+      });
+      if (resultError) console.error('Finished duel stat retry failed:', resultError);
+    }
+    const state = match.game_state && typeof match.game_state === 'object'
       ? playerState(match.game_state, side)
       : null;
     return json({ match: publicMatch(match), side, state });
