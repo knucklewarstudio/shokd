@@ -9,7 +9,7 @@ export function validateUsername(username) {
 
 function normalizeEmail(email) {
   const normalized = typeof email === 'string' ? email.trim().toLowerCase() : '';
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
     throw new Error('Enter a valid email address.');
   }
   return normalized;
