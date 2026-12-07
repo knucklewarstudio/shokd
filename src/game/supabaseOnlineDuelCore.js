@@ -10,11 +10,35 @@ export function createSupabaseOnlineDuel(client) {
     if (authError) throw authError;
     if (!authData?.user) throw new Error('You must be signed in to play online.');
     const { data, error } = await client.functions.invoke(name, { body });
-    if (error) throw error;
+    if (error) {
+      let message = error.message || 'Online request failed.';
+      try {
+        const response = error.context;
+        if (response && typeof response.clone === 'function') {
+          const payload = await response.clone().json();
+          if (typeof payload?.error === 'string' && payload.error) message = payload.error;
+        }
+      } catch { /* Keep the SDK error when the response body is unavailable. */ }
+      const normalized = new Error(message);
+      normalized.cause = error;
+      throw normalized;
+    }
     return data;
   }
 
   return {
+    async getUser() {
+      const { data, error } = await client.auth.getUser();
+      if (error) throw error;
+      return data?.user || null;
+    },
+    listOpenLobbies() {
+      return invoke('list-open-online-duels', {}).then((result) => result?.matches || []);
+    },
+    getMatchByCode(code) {
+      if (typeof code !== 'string' || code.trim().length !== 5) throw new TypeError('A five-character lobby code is required.');
+      return invoke('get-online-duel-by-code', { code: code.trim() });
+    },
     createLobby({ deckList, variant = 'classic', scenario = 'standard', map = 'open' }) {
       if (!Array.isArray(deckList)) throw new TypeError('A deck list is required.');
       return invoke('create-online-duel', { deckList, variant, scenario, map });

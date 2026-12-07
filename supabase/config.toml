@@ -32,3 +32,9 @@ verify_jwt = true
 
 [functions.get-online-duel]
 verify_jwt = true
+
+[functions.list-open-online-duels]
+verify_jwt = true
+
+[functions.get-online-duel-by-code]
+verify_jwt = true

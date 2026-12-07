@@ -8,6 +8,8 @@ on:
       - "docs/base44-supabase-migration.md"
       - "tests/**"
       - "src/game/**"
+      - "src/components/game/**"
+      - "src/pages/Matches.jsx"
       - "src/pages/Play.jsx"
       - "package.json"
       - "package-lock.json"
@@ -20,6 +22,7 @@ on:
       - "docs/base44-supabase-migration.md"
       - "tests/**"
       - "src/game/**"
+      - "src/components/game/**"
       - "src/pages/Play.jsx"
       - "package.json"
       - "package-lock.json"
@@ -82,6 +85,8 @@ jobs:
           deno check supabase/functions/start-online-duel/index.ts
           deno check supabase/functions/play-online-duel-action/index.ts
           deno check supabase/functions/get-online-duel/index.ts
+          deno check supabase/functions/list-open-online-duels/index.ts
+          deno check supabase/functions/get-online-duel-by-code/index.ts
           deno check supabase/functions/delete-account/index.ts
 
       - name: Start local Supabase
