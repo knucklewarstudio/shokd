@@ -1,9 +1,7 @@
-import { safeReturnTo } from '@/lib/authReturnTo';
+export const isSupabaseAuthEnabled = import.meta.env?.VITE_AUTH_PROVIDER === 'supabase';
 
-export const isSupabaseAuthEnabled = import.meta.env.VITE_AUTH_PROVIDER === 'supabase';
-
-function appPath(path) {
-  const base = import.meta.env.BASE_URL || '/';
+function appPath(path = '') {
+  const base = import.meta.env?.BASE_URL || '/';
   const normalizedBase = base.endsWith('/') ? base : base + '/';
   const normalizedPath = String(path || '').replace(/^\\/+/, '');
   return normalizedBase + normalizedPath;
@@ -11,13 +9,14 @@ function appPath(path) {
 
 export function authRedirectUrl(path, returnTo) {
   const url = new URL(appPath(path), window.location.origin);
-  const destination = returnTo || safeReturnTo();
+  const destination = returnTo || appPath('');
   if (destination && destination !== appPath(path)) {
     url.searchParams.set('returnTo', destination);
   }
   return url.toString();
 }
 
+/** Restrict post-auth navigation to this app's origin and deployment base path. */
 export function resolveAuthReturnTo(value, baseUrl = '/') {
   const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
   if (!value) return base;
