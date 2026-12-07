@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
         map,
         host_email: auth.email,
         host_name: String(hostName).slice(0, 80),
-        host_deck: JSON.stringify(deck),
+        host_deck: deck,
         host_ready: false,
         guest_ready: false,
       }).select('*').single();
