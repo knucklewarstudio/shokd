@@ -177,3 +177,14 @@ Therefore, the production auth switch must happen only after all required player
 ### Required schema prerequisite
 
 The repository contains `supabase/migrations/20261207010000_profile_usernames.sql`, but the live Supabase project's migration history currently lists only the first five migrations through `split_admin_rls_write_policies`. The username/column-grant migration is therefore not yet applied to the live project. The new profile service assumes that migration has been applied before it is enabled, because it selects `profiles.username` and relies on its column-level update grants. Do not apply it as part of this code-only PR or change the live database without a separately reviewed migration step.
+
+
+## Trusted online duel result recording (implementation slice)
+
+- `supabase/functions/record-online-duel-result/index.ts` verifies the caller's Supabase bearer token with Auth, then calls a service-role-only database operation using the verified Auth UUID. The request accepts only a match UUID; it does not accept a winner, player identity, or statistics payload.
+- `public.record_online_duel_result(uuid, uuid)` locks the match row, requires a finished two-seat `duel`, confirms that the verified caller owns one of the participant profiles, and confirms that `winner_email` is one of the two seated emails.
+- The database operation records every participant who has a matching Supabase profile, not just the caller. It uses a deterministic `match_results.legacy_id` ledger key and updates profile games, wins, losses, current streak, and best streak only when that player's result row is newly inserted. Concurrent retries serialize on the match row and cannot award duplicate statistics.
+- Bot seats without a Supabase profile are not given player records or progression. The current match schema does not contain a reliable destroyed-unit statistic, so this operation records `units_destroyed = 0`; it does not invent that value.
+- The first slice intentionally supports online `duel` matches only. Teams, assassins, free-for-all, local pass-and-play, and solo AI matches require separate result semantics and are rejected rather than scored incorrectly.
+- `src/game/supabaseMatchResults.js` exposes a small client adapter that sends only the match UUID. It is not wired into the active Base44 game flow.
+- The migration and Edge Function are committed to GitHub for review only. They have not been applied to the live Supabase database or deployed. The operation depends on the existing server-owned match policy: only trusted server/admin code can set a match to finished and write its winner. It must not be enabled until the Supabase match lifecycle is migrated to server-validated commands.
