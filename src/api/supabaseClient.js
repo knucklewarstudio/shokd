@@ -2,8 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 
 // These are public client credentials. Never place the service-role key in the
 // browser bundle; privileged operations belong in authenticated Edge Functions.
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://jquwwqggroxoluyexcuh.supabase.co';
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_HcdHCzLGmFcxgESHqWyMig_1CC7zXZS';
+export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://jquwwqggroxoluyexcuh.supabase.co';
+export const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_HcdHCzLGmFcxgESHqWyMig_1CC7zXZS';
 
 if (!supabaseUrl || !supabasePublishableKey) {
   throw new Error('Supabase client configuration is missing.');
