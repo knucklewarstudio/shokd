@@ -4,7 +4,12 @@ import { BOARD_SIZES, CONTROL_TARGET, VARIANTS } from './modes.js';
 import { defaultColors } from './palette.js';
 import { effectById, isWormholeEffect } from './mapEffects.js';
 import { mapById } from './mapStore.js';
-let playSfx = () => {};\n\n/** Attach browser audio without making the game rules depend on browser APIs. */\nexport function setEngineSfxPlayer(player) {\n  playSfx = typeof player === 'function' ? player : () => {};\n}
+let playSfx = () => {};
+
+/** Attach browser audio without making the game rules depend on browser APIs. */
+export function setEngineSfxPlayer(player) {
+  playSfx = typeof player === 'function' ? player : () => {};
+}
 
 export const SIZE = 9;
 export const TEAM_SIZE = 13;
