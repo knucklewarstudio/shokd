@@ -5,6 +5,9 @@ import { appParams } from '@/lib/app-params';
 // the real Base44 SDK rather than relying on Base44's injected app runtime.
 const clientOptions = {
   appId: appParams.appId,
+  // OAuth navigation uses appBaseUrl (separate from the SDK's API serverUrl).
+  // GitHub Pages is only the frontend host; Base44 must receive the auth request.
+  appBaseUrl: appParams.appBaseUrl || 'https://shokd.base44.app',
   ...(appParams.token ? { token: appParams.token } : {}),
 };
 
