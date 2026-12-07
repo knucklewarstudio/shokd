@@ -14,8 +14,10 @@ export function json(body: unknown, status = 200) {
   });
 }
 
-type AuthResult = { ok: true; user: any; email: string; service: any } | { ok: false; response: Response };\n\nexport async function authenticate(req: Request): Promise<AuthResult> {
-  const token = req.headers.get('Authorization')?.match(/^Bearer\\s+(.+)$/i)?.[1];
+type AuthResult = { ok: true; user: any; email: string; service: any } | { ok: false; response: Response };
+
+export async function authenticate(req: Request): Promise<AuthResult> {
+  const token = req.headers.get('Authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return { ok: false, response: json({ error: 'Unauthorized' }, 401) };
 
   const url = Deno.env.get('SUPABASE_URL');
@@ -34,7 +36,7 @@ type AuthResult = { ok: true; user: any; email: string; service: any } | { ok: f
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await authClient.auth.getUser(token);
-  if (error || !data.user?.email) return { error: json({ error: 'Unauthorized' }, 401) };
+  if (error || !data.user?.email) return { ok: false, response: json({ error: 'Unauthorized' }, 401) };
   return { ok: true, user: data.user, email: data.user.email.trim().toLowerCase(), service };
 }
 
