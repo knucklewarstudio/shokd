@@ -6,6 +6,11 @@ on:
       - "supabase/**"
       - "scripts/**"
       - "docs/base44-supabase-migration.md"
+      - "tests/**"
+      - "src/game/**"
+      - "src/pages/Play.jsx"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/supabase-check.yml"
   push:
     branches: [main]
@@ -13,6 +18,11 @@ on:
       - "supabase/**"
       - "scripts/**"
       - "docs/base44-supabase-migration.md"
+      - "tests/**"
+      - "src/game/**"
+      - "src/pages/Play.jsx"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/supabase-check.yml"
 
 permissions:
