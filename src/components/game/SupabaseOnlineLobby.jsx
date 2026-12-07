@@ -12,6 +12,7 @@ function lobbyError(error) {
 
 export default function SupabaseOnlineLobby({ deckList, scenario, variant = 'classic', map = 'open', initialCode = '', onEnter, onCancel }) {
   const [phase, setPhase] = useState('choose');
+  const supportedVariant = ['classic', 'control'].includes(variant);
   const [code, setCode] = useState('');
   const [record, setRecord] = useState(null);
   const [side, setSide] = useState(null);
@@ -57,12 +58,11 @@ export default function SupabaseOnlineLobby({ deckList, scenario, variant = 'cla
     setError('');
     try {
       try {
-        const resumed = await supabaseOnlineDuel.getMatchByCode(clean);
-        accept(resumed);
-      } catch (resumeError) {
-        if (!/not seated|not found|lobby not found/i.test(resumeError?.message || '')) throw resumeError;
         const joined = await supabaseOnlineDuel.joinLobby(clean, deckList);
         accept(joined);
+      } catch (joinError) {
+        const resumed = await supabaseOnlineDuel.getMatchByCode(clean);
+        accept(resumed || (() => { throw joinError; })());
       }
     } catch (err) {
       setError(lobbyError(err));
@@ -81,10 +81,14 @@ export default function SupabaseOnlineLobby({ deckList, scenario, variant = 'cla
   const create = async () => {
     setBusy(true);
     setError('');
+    if (!supportedVariant) {
+      setError('Supabase online currently supports 1v1 Classic and Control duels. Other formats are not migrated yet.');
+      return;
+    }
     try {
       const result = await supabaseOnlineDuel.createLobby({
         deckList,
-        variant: variant === 'control' ? 'control' : 'classic',
+        variant,
         scenario,
         map,
       });
@@ -184,7 +188,8 @@ export default function SupabaseOnlineLobby({ deckList, scenario, variant = 'cla
               <div className={CARD}>
                 <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Create lobby</p>
                 <p className="mt-2 text-sm text-muted-foreground">Variant: {variant === 'control' ? 'Control' : 'Classic'}</p>
-                <button type="button" disabled={busy} onClick={create} className="mt-5 w-full rounded-full bg-primary py-3 font-heading text-sm text-primary-foreground disabled:opacity-50">
+                {!supportedVariant && <p className="mt-3 text-xs text-destructive">Only 1v1 Classic and Control are currently supported by the Supabase game server.</p>}
+                <button type="button" disabled={busy || !supportedVariant} onClick={create} className="mt-5 w-full rounded-full bg-primary py-3 font-heading text-sm text-primary-foreground disabled:opacity-50">
                   {busy ? 'Working…' : 'Create duel'}
                 </button>
               </div>
