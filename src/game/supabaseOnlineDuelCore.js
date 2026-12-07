@@ -15,6 +15,18 @@ export function createSupabaseOnlineDuel(client) {
   }
 
   return {
+    async getUser() {
+      const { data, error } = await client.auth.getUser();
+      if (error) throw error;
+      return data?.user || null;
+    },
+    listOpenLobbies() {
+      return invoke('list-open-online-duels', {}).then((result) => result?.matches || []);
+    },
+    getMatchByCode(code) {
+      if (typeof code !== 'string' || code.trim().length !== 5) throw new TypeError('A five-character lobby code is required.');
+      return invoke('get-online-duel-by-code', { code: code.trim() });
+    },
     createLobby({ deckList, variant = 'classic', scenario = 'standard', map = 'open' }) {
       if (!Array.isArray(deckList)) throw new TypeError('A deck list is required.');
       return invoke('create-online-duel', { deckList, variant, scenario, map });
