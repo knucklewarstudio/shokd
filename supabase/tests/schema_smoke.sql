@@ -31,7 +31,24 @@ begin
   if rls_disabled is not null then
     raise exception 'RLS is not enabled on: %', array_to_string(rls_disabled, ', ');
   end if;
-  if has_table_privilege('anon', 'public.matches', 'SELECT')\n     or has_table_privilege('authenticated', 'public.matches', 'SELECT') then\n    raise exception 'Raw matches rows must not be selectable by browser roles because game_state contains hidden cards';\n  end if;\n  if not has_table_privilege('service_role', 'public.matches', 'SELECT') then\n    raise exception 'service_role must retain access to matches';\n  end if;\n  if has_function_privilege('anon', 'public.start_online_duel(uuid,uuid,jsonb)', 'EXECUTE')\n     or has_function_privilege('authenticated', 'public.start_online_duel(uuid,uuid,jsonb)', 'EXECUTE')\n     or has_function_privilege('anon', 'public.commit_online_duel_action(uuid,uuid,integer,jsonb)', 'EXECUTE')\n     or has_function_privilege('authenticated', 'public.commit_online_duel_action(uuid,uuid,integer,jsonb)', 'EXECUTE') then\n    raise exception 'Browser roles must not execute privileged online duel RPCs';\n  end if;\n  if not has_function_privilege('service_role', 'public.start_online_duel(uuid,uuid,jsonb)', 'EXECUTE')\n     or not has_function_privilege('service_role', 'public.commit_online_duel_action(uuid,uuid,integer,jsonb)', 'EXECUTE') then\n    raise exception 'service_role must execute the online duel RPCs';\n  end if;\n  if has_function_privilege('anon', 'public.admin_adjust_credits(uuid,integer)', 'EXECUTE') then
+  if has_table_privilege('anon', 'public.matches', 'SELECT')
+     or has_table_privilege('authenticated', 'public.matches', 'SELECT') then
+    raise exception 'Raw matches rows must not be selectable by browser roles because game_state contains hidden cards';
+  end if;
+  if not has_table_privilege('service_role', 'public.matches', 'SELECT') then
+    raise exception 'service_role must retain access to matches';
+  end if;
+  if has_function_privilege('anon', 'public.start_online_duel(uuid,uuid,jsonb)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.start_online_duel(uuid,uuid,jsonb)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.commit_online_duel_action(uuid,uuid,integer,jsonb)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.commit_online_duel_action(uuid,uuid,integer,jsonb)', 'EXECUTE') then
+    raise exception 'Browser roles must not execute privileged online duel RPCs';
+  end if;
+  if not has_function_privilege('service_role', 'public.start_online_duel(uuid,uuid,jsonb)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.commit_online_duel_action(uuid,uuid,integer,jsonb)', 'EXECUTE') then
+    raise exception 'service_role must execute the online duel RPCs';
+  end if;
+  if has_function_privilege('anon', 'public.admin_adjust_credits(uuid,integer)', 'EXECUTE') then
     raise exception 'anon must not execute admin_adjust_credits';
   end if;
   if has_function_privilege('authenticated', 'public.admin_adjust_credits(uuid,integer)', 'EXECUTE') then
