@@ -1,5 +1,5 @@
-import { CARDS } from './cards';
-import { MAX_COPIES } from './deckStore';
+import { CARDS } from './cards.js';
+import { MAX_COPIES } from './deckStore.js';
 
 function toCardPairs(deck) {
   return Object.entries(sanitizeDeck(deck));
