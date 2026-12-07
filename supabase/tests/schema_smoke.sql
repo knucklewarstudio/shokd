@@ -48,6 +48,14 @@ begin
      or not has_function_privilege('service_role', 'public.commit_online_duel_action(uuid,uuid,integer,jsonb)', 'EXECUTE') then
     raise exception 'service_role must execute the online duel RPCs';
   end if;
+  if has_function_privilege('anon', 'public.record_online_duel_result(uuid,uuid)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.record_online_duel_result(uuid,uuid)', 'EXECUTE')
+     or has_function_privilege('service_role', 'private.record_online_duel_result_unchecked(uuid,uuid)', 'EXECUTE') then
+    raise exception 'Only the guarded public result wrapper may be executed by service_role';
+  end if;
+  if not has_function_privilege('service_role', 'public.record_online_duel_result(uuid,uuid)', 'EXECUTE') then
+    raise exception 'service_role must execute the guarded online result wrapper';
+  end if;
   if has_function_privilege('anon', 'public.admin_adjust_credits(uuid,integer)', 'EXECUTE') then
     raise exception 'anon must not execute admin_adjust_credits';
   end if;
