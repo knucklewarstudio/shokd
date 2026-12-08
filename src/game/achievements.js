@@ -169,7 +169,7 @@ export async function loadAchievementData(user) {
     db.entities.Deck.filter({ owner_email: user.email }, { limit: 30 }),
     db.entities.Friendship.filter({ user_email: user.email }, { limit: 50 }),
     loadUnlocks(user),
-    supabase.from('achievement_claims').select('id,achievement_id,card_set,crate_opened,card_id,created_at').eq('user_email', user.email.toLowerCase()).limit(100),
+    supabase.from('achievement_claims').select('id,achievement_id,card_set,crate_opened,card_id,created_at').eq('owner_id', user.id).limit(100),
   ]);
 
   const results = resultsPage.items || [];
