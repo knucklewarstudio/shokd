@@ -157,12 +157,12 @@ begin
     raise exception 'service_role must execute admin_adjust_credits';
   end if;
   if has_function_privilege('anon', 'public.claim_achievement_reward(text,text)', 'EXECUTE')
-     or has_function_privilege('anon', 'public.purchase_player_pack(integer,text,text[])', 'EXECUTE')
+     or has_function_privilege('anon', 'public.purchase_player_pack(text,text[])', 'EXECUTE')
      or has_function_privilege('anon', 'public.open_player_crate(uuid,text)', 'EXECUTE') then
     raise exception 'anon must not execute player wallet RPCs';
   end if;
   if not has_function_privilege('authenticated', 'public.claim_achievement_reward(text,text)', 'EXECUTE')
-     or not has_function_privilege('authenticated', 'public.purchase_player_pack(integer,text,text[])', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.purchase_player_pack(text,text[])', 'EXECUTE')
      or not has_function_privilege('authenticated', 'public.open_player_crate(uuid,text)', 'EXECUTE') then
     raise exception 'authenticated must execute player wallet RPCs';
   end if;
