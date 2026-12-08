@@ -1,8 +1,8 @@
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function createSupabaseOnlineDuel(client) {
-  if (!client?.auth?.getUser || !client?.functions?.invoke) {
-    throw new TypeError('A Supabase client with Auth and Edge Functions support is required.');
+  if (!client?.auth?.getUser || !client?.functions?.invoke || !client?.rpc) {
+    throw new TypeError('A Supabase client with Auth, RPC, and Edge Functions support is required.');
   }
 
   async function invoke(name, body) {
@@ -32,8 +32,19 @@ export function createSupabaseOnlineDuel(client) {
       if (error) throw error;
       return data?.user || null;
     },
-    listOpenLobbies() {
-      return invoke('list-open-online-duels', {}).then((result) => result?.matches || []);
+    async listOpenLobbies() {
+      const { data: authData, error: authError } = await client.auth.getUser();
+      if (authError) throw authError;
+      if (!authData?.user) throw new Error('You must be signed in to browse open games.');
+
+      // The live project exposes this authenticated, privacy-safe RPC. The
+      // legacy list-open-online-duels Edge Function is not deployed and targets
+      // an older duel schema, so do not call it from the open-games page.
+      const { data, error } = await client.rpc('list_open_match_lobby_previews');
+      if (error) throw error;
+      return (Array.isArray(data) ? data : []).filter((match) =>
+        match?.mode === 'duel' && ['classic', 'control'].includes(match.variant)
+      );
     },
     getMatchByCode(code) {
       if (typeof code !== 'string' || code.trim().length !== 5) throw new TypeError('A five-character lobby code is required.');
