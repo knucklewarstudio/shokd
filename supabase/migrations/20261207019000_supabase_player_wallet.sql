@@ -29,8 +29,8 @@ begin
     raise exception using errcode = '22023', message = 'Invalid card set';
   end if;
 
-  insert into public.achievement_claims (user_email, achievement_id, card_set, crate_opened)
-  values (v_email, p_achievement_id, coalesce(nullif(p_card_set, ''), 'core'), false)
+  insert into public.achievement_claims (owner_id, user_email, achievement_id, card_set, crate_opened)
+  values (auth.uid(), v_email, p_achievement_id, coalesce(nullif(p_card_set, ''), 'core'), false)
   on conflict (user_email, achievement_id) do nothing
   returning * into v_claim;
 
@@ -115,8 +115,8 @@ begin
       raise exception using errcode = '22023', message = 'Card is not part of this pack';
     end if;
 
-    insert into public.card_unlocks (user_email, card_id)
-    values (v_email, v_card_id)
+    insert into public.card_unlocks (owner_id, user_email, card_id)
+    values (auth.uid(), v_email, v_card_id)
     on conflict (user_email, card_id) do nothing;
     get diagnostics v_expected = row_count;
     if v_expected = 0 then
@@ -156,7 +156,7 @@ begin
 
   select * into v_claim
   from public.achievement_claims
-  where id = p_claim_id and lower(user_email) = v_email
+  where id = p_claim_id and owner_id = auth.uid()
   for update;
 
   if not found then
@@ -173,8 +173,8 @@ begin
     ) then
       raise exception using errcode = '22023', message = 'Card does not belong to this crate';
     end if;
-    insert into public.card_unlocks (user_email, card_id)
-    values (v_email, p_card_id)
+    insert into public.card_unlocks (owner_id, user_email, card_id)
+    values (auth.uid(), v_email, p_card_id)
     on conflict (user_email, card_id) do nothing;
     if not found then
       raise exception using errcode = '23505', message = 'Card is already unlocked';
