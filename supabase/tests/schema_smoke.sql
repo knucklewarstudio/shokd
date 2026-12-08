@@ -323,4 +323,4 @@ begin
   if not has_function_privilege('authenticated', 'public.submit_authenticated_match_state_safe(uuid,bigint,jsonb)', 'EXECUTE') then
     raise exception 'authenticated must execute the safe match state submission wrapper';
   end if;
-end $;
+end $$;
