@@ -2,7 +2,6 @@ import { supabase } from '@/api/supabaseClient';
 import { useEffect, useState } from 'react';
 
 import PropertyEditor from '@/components/admin/PropertyEditor';
-import PropertySmith from '@/components/admin/PropertySmith';
 import { PROPERTY_TEXT } from '@/game/cards';
 import { allProperties, refreshProperties, validatePropertyMechanic } from '@/game/properties';
 import { refreshCardSets } from '@/game/cardSets';
@@ -151,9 +150,9 @@ export default function AdminProperties() {
                     {row.behaviour && row.behaviour !== 'none'
                       ? row.behaviour
                       : row.trigger && row.effect
-                        ? `${row.trigger} \u2192 ${row.effect}`
+                        ? `${row.trigger} → ${row.effect}`
                         : 'text only'}
-                    {row.is_active === false ? ' \u00b7 off' : ''}
+                    {row.is_active === false ? ' · off' : ''}
                   </span>
                 </button>
               </li>
@@ -196,15 +195,6 @@ export default function AdminProperties() {
         {!editing && note && (
           <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-primary/90">{note}</p>
         )}
-
-        <PropertySmith
-          onCreated={async () => {
-            await refreshProperties();
-            await refreshCardSets();
-            await reload();
-            setNote('Property added by the Property Smith');
-          }}
-        />
       </div>
     </div>
   );
