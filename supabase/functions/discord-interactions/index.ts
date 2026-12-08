@@ -60,7 +60,7 @@ function mapBlock(map: any) {
     map.blurb || "",
     `Spawns · ${Array.isArray(map.spawns) ? map.spawns.length : 0}`,
     specialTiles ? `Special tiles · ${specialTiles}` : "No special tiles listed.",
-  ].filter(Boolean).join("\\n");
+  ].filter(Boolean).join("\n");
 }
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -103,7 +103,7 @@ Deno.serve(async (req: Request) => {
         cards = result.data || [];
       }
       if (!cards?.length) return reply(`No Shokd card matched "${query}". Check the card name and try again.`);
-      return reply(cards.map(cardBlock).join("\\n\\n"));
+      return reply(cards.map(cardBlock).join("\n\n"));
     }
 
     if (command === "map") {
@@ -119,7 +119,7 @@ Deno.serve(async (req: Request) => {
           ? `No active Shokd map matched "${query}".`
           : "There are no published maps available right now.");
       }
-      return reply(maps.map(mapBlock).join("\\n\\n"));
+      return reply(maps.map(mapBlock).join("\n\n"));
     }
 
     if (command === "link") {
