@@ -1,4 +1,4 @@
-import db from '@/api/base44Client';
+import { supabase } from '@/api/supabaseClient';
 import { useEffect, useState } from 'react';
 
 import CardSetEditor from '@/components/admin/CardSetEditor';
@@ -17,8 +17,9 @@ export default function AdminCardSets() {
   const [loading, setLoading] = useState(true);
 
   async function reload() {
-    const page = await db.entities.CardSet.filter({}, { sort: '-created_date', limit: 100 });
-    const rows = page?.items || [];
+    const { data, error } = await supabase.from('card_sets').select('*').order('created_at', { ascending: false }).limit(100);
+    if (error) throw error;
+    const rows = data || [];
     setSets(rows);
     return rows;
   }
@@ -52,11 +53,19 @@ export default function AdminCardSets() {
         crate_pulls: Math.max(1, Number(draft.crate_pulls) || 1),
         is_active: !!draft.is_active,
         in_collector_pool: !!draft.in_collector_pool,
-        cards: JSON.stringify(cards),
+        cards,
       };
-      const saved = draft.id
-        ? await db.entities.CardSet.update(draft.id, payload)
-        : await db.entities.CardSet.create(payload);
+      const result = draft.id
+        ? await supabase.from('card_sets').update(payload).eq('id', draft.id).select().single()
+        : await supabase.from('card_sets').insert(payload).select().single();
+      if (result.error) throw result.error;
+      const saved = result.data;
+      const { error: syncError } = await supabase.from('card_info').upsert(cards.map((card, index) => {
+        const cardSlug = slugify(card.slug || card.name);
+        const special = slugify(key) === 'tothestars' && slugify(card.name) === 'divertpower';
+        return { card_id: special ? 'tothestars_divertpower' : `${key}_${cardSlug}${index ? `_${index}` : ''}`, name: card.name, type: ['Unit', 'Generator', 'Command', 'Infrastructure'].includes(card.type) ? card.type : 'Unit', cost: Number(card.cost) || 1, amp: Number(card.amp) || 0, cap: Number(card.cap) || 0, bonus: Number(card.bonus) || 0, props: Array.isArray(card.props) ? card.props : [], text: card.text || '', set: key, effect: card.effect || (special ? 'divertpower' : null), amount: Number(card.amount) || 0 };
+      }), { onConflict: 'card_id' });
+      if (syncError) throw syncError;
       await refreshCardSets();
       const rows = await reload();
       setSelected(rows.find((row) => row.id === saved.id) || null);
@@ -73,7 +82,8 @@ export default function AdminCardSets() {
     setBusy(true);
     setError('');
     try {
-      await db.entities.CardSet.delete(draft.id);
+      const { error: deleteError } = await supabase.from('card_sets').delete().eq('id', draft.id);
+      if (deleteError) throw deleteError;
       await refreshCardSets();
       await reload();
       setSelected(null);
