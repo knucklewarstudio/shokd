@@ -4,7 +4,7 @@ const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me
 import { supabase } from '@/api/supabaseClient';
 import { CARDS } from './cards';
 import { fetchProfile } from './profile';
-import { loadUnlocks, lockedPool } from './unlocks';
+import { loadUnlocks } from './unlocks';
 import { ensureCardSets, getCardSets } from './cardSets';
 
 export const ACHIEVEMENTS = [
@@ -236,12 +236,8 @@ export async function claimAchievement(user, achievementId) {
 /** Opens one claimed crate using a transactional Supabase operation. */
 export async function openCrate(user, claim) {
   if (!user?.id || !claim?.id) return null;
-  const owned = await loadUnlocks(user);
-  const pool = lockedPool(owned, claim.card_set || 'core');
-  const cardId = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
   const { data, error } = await supabase.rpc('open_player_crate', {
     p_claim_id: claim.id,
-    p_card_id: cardId,
   });
   if (error) throw error;
   return data?.card_id || null;
