@@ -137,7 +137,7 @@ export default function OnlineLobby({
       if (cancelled || !rec) return;
       setRecord(rec);
       const saved = parseState(rec.game_state);
-      if (saved && ['active', 'finished'].includes(rec.status)) {
+      if (saved?.turn && ['active', 'finished'].includes(rec.status)) {
         if (enteredRef.current) return;
         enteredRef.current = true;
         onEnterRef.current({
