@@ -229,4 +229,4 @@ revoke all on function public.purchase_player_pack(text) from public, anon;
 revoke all on function public.open_player_crate(uuid) from public, anon;
 grant execute on function public.claim_achievement_reward(text, text) to authenticated;
 grant execute on function public.purchase_player_pack(text) to authenticated;
-grant execute on function public.open_player_crate(uuid, text) to authenticated;
+grant execute on function public.open_player_crate(uuid) to authenticated;
