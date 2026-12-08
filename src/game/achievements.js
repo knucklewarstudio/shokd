@@ -1,9 +1,5 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
-
 import { supabase } from '@/api/supabaseClient';
 import { CARDS } from './cards';
-import { fetchProfile } from './profile';
 import { loadUnlocks } from './unlocks';
 import { ensureCardSets, getCardSets } from './cardSets';
 
@@ -160,30 +156,48 @@ export async function loadAchievementData(user) {
     return { achievements: blankAchievements().filter((achievement) => achievement.set !== 'tothestars' || toTheStarsLive), crates: [], unlocked: [], signedIn: false };
   }
 
-  const [profile, resultsPage, decksPage, friendsPage, unlocked, claimPage] = await Promise.all([
-    fetchProfile(user),
-    db.entities.MatchResult.filter(
-      { player_email: user.email },
-      { sort: '-created_date', limit: 200 }
-    ),
-    db.entities.Deck.filter({ owner_email: user.email }, { limit: 30 }),
-    db.entities.Friendship.filter({ user_email: user.email }, { limit: 50 }),
+  // All player progression inputs are read from Supabase. RLS scopes each
+  // account-owned query to the authenticated user; no Base44 account data is read.
+  const email = user.email.toLowerCase();
+  const [profilePage, resultsPage, decksPage, friendsPage, unlocked, claimPage] = await Promise.all([
+    supabase.from('profiles')
+      .select('games,wins,best_streak')
+      .eq('id', user.id)
+      .maybeSingle(),
+    supabase.from('match_results')
+      .select('won,variant,turns,difficulty,mode,scenario')
+      .eq('player_email', email)
+      .order('created_at', { ascending: false })
+      .limit(1000),
+    supabase.from('decks')
+      .select('id')
+      .eq('owner_email', email)
+      .limit(1000),
+    supabase.from('friendships')
+      .select('id')
+      .eq('user_email', email)
+      .limit(1000),
     loadUnlocks(user),
-    supabase.from('achievement_claims').select('id,achievement_id,card_set,crate_opened,card_id,created_at').eq('owner_id', user.id).limit(100),
+    supabase.from('achievement_claims')
+      .select('id,achievement_id,card_set,crate_opened,card_id,created_at')
+      .eq('owner_id', user.id)
+      .limit(100),
   ]);
 
-  const results = resultsPage.items || [];
-  if (claimPage.error) throw claimPage.error;
+  for (const result of [profilePage, resultsPage, decksPage, friendsPage, claimPage]) {
+    if (result.error) throw result.error;
+  }
+  if (!profilePage.data) throw new Error('Your Supabase player profile could not be found.');
+
+  const profile = profilePage.data;
+  const results = resultsPage.data || [];
   const claims = claimPage.data || [];
   const claimedIds = new Set(claims.map((claim) => claim.achievement_id));
 
-  const customMapResults = results.filter((row) => {
-    const mapId = row.map_id || row.mapId;
-    return Boolean(mapId && !['open', 'killbox'].includes(String(mapId).toLowerCase()));
-  });
-  const distinctCustomMaps = new Set(
-    customMapResults.map((row) => row.map_id || row.mapId)
-  ).size;
+  // Supabase match_results does not yet persist map_id. Keep map achievements
+  // at zero until the match-result schema and result writer carry that field.
+  const customMapResults = [];
+  const distinctCustomMaps = 0;
 
   const metrics = {
     customMapGames: customMapResults.length,
@@ -196,8 +210,8 @@ export async function loadAchievementData(user) {
     fastWins: results.filter((row) => row.won && (row.turns || 99) <= 15).length,
     hardWins: results.filter((row) => row.won && row.difficulty === 'hard').length,
     onlineWins: results.filter((row) => row.won && row.mode === 'online').length,
-    decks: (decksPage.items || []).length,
-    friends: (friendsPage.items || []).length,
+    decks: (decksPage.data || []).length,
+    friends: (friendsPage.data || []).length,
     unlocked: unlocked.length,
     robotCards: unlocked.filter((cardId) => CARDS[cardId]?.set === 'robots').length,
     starCards: unlocked.filter((cardId) => CARDS[cardId]?.set === 'tothestars').length,
