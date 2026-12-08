@@ -25,6 +25,7 @@ AS $function$
     'scenario', (p_match).scenario,
     'map', (p_match).map,
     'size', (p_match).size,
+    'tournament_id', (p_match).tournament_id,
     'host_email', case when lower(coalesce((p_match).host_email,'')) = private.current_user_email()
       then (p_match).host_email when coalesce((p_match).host_email,'') <> '' then 'occupied' else '' end,
     'host_name', (p_match).host_name,
