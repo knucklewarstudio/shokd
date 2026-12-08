@@ -165,7 +165,7 @@ export async function loadAchievementData(user) {
       .eq('id', user.id)
       .maybeSingle(),
     supabase.from('match_results')
-      .select('won,variant,turns,difficulty,mode,scenario')
+      .select('won,variant,turns,difficulty,mode,scenario,map_id')
       .eq('player_email', email)
       .order('created_at', { ascending: false })
       .limit(1000),
@@ -194,10 +194,8 @@ export async function loadAchievementData(user) {
   const claims = claimPage.data || [];
   const claimedIds = new Set(claims.map((claim) => claim.achievement_id));
 
-  // Supabase match_results does not yet persist map_id. Keep map achievements
-  // at zero until the match-result schema and result writer carry that field.
-  const customMapResults = [];
-  const distinctCustomMaps = 0;
+  const customMapResults = results.filter((row) => Boolean(row.map_id));
+  const distinctCustomMaps = new Set(customMapResults.map((row) => row.map_id)).size;
 
   const metrics = {
     customMapGames: customMapResults.length,

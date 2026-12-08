@@ -135,7 +135,7 @@ export default function Deck() {
     if (!currentId) return;
     setBusy(true);
     try {
-      await deleteDeck(currentId);
+      await deleteDeck(currentId, user);
       setCurrentId(null);
       setDecks(await listDecks(user));
     } finally {

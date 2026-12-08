@@ -245,6 +245,7 @@ export default function Play() {
         scenario: state.scenario,
         difficulty: state.difficulty,
         turns: state.turnNumber,
+        mapId: state.mapId && state.mapId !== 'open' ? state.mapId : null,
       });
     } else if (
       state.mode === 'solo' ||
@@ -265,6 +266,7 @@ export default function Play() {
         scenario: state.scenario,
         difficulty: state.difficulty,
         turns: state.turnNumber,
+        mapId: state.mapId && state.mapId !== 'open' ? state.mapId : null,
       });
     }
   }, [state.winner, state.mode, online, mySide, user, isAuthenticated, match, opponentName]);

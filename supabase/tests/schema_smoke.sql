@@ -250,3 +250,29 @@ begin
   delete from public.matches where id = v_match_id;
   delete from public.tournaments where id = v_tournament_id;
 end $$;
+
+
+-- The player-result v2 RPC keeps the existing result contract while adding
+-- custom-map identity for the achievement system.
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'match_results'
+      and column_name = 'map_id' and data_type = 'text'
+  ) then
+    raise exception 'match_results.map_id must exist as text';
+  end if;
+
+  if to_regprocedure('public.record_authenticated_match_result_v2(text,text,jsonb,integer,boolean,text,text,text,integer,text,text)') is null then
+    raise exception 'Map-aware authenticated match result RPC is missing';
+  end if;
+
+  if not has_function_privilege('authenticated', 'public.record_authenticated_match_result_v2(text,text,jsonb,integer,boolean,text,text,text,integer,text,text)', 'EXECUTE') then
+    raise exception 'authenticated must execute the map-aware result RPC';
+  end if;
+
+  if has_function_privilege('anon', 'public.record_authenticated_match_result_v2(text,text,jsonb,integer,boolean,text,text,text,integer,text,text)', 'EXECUTE') then
+    raise exception 'anon must not execute the map-aware result RPC';
+  end if;
+end $$;

@@ -1,4 +1,4 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+import { supabase } from '@/api/supabaseClient';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -34,7 +34,7 @@ function recentPlayers(records, friendEmails, myEmail) {
   };
   records.forEach((record) => {
     String(record.opponent_email || '').split(',').filter(isEmail).forEach((email) => add(email, record, false));
-    String(record.teammate_emails || '').split(',').filter(isEmail).forEach((email) => add(email, record, true));
+    (Array.isArray(record.teammate_emails) ? record.teammate_emails : String(record.teammate_emails || '').split(',')).filter(isEmail).forEach((email) => add(email, record, true));
   });
   return [...found.values()].slice(0, 8);
 }
@@ -65,11 +65,10 @@ export default function Friends() {
     setLoading(true);
 
     (async () => {
-      const page = await db.entities.Friendship.filter(
-        { user_email: user.email },
-        { sort: '-created_date', limit: 50 }
-      );
-      const rows = page.items || [];
+      const { data: rows, error: friendsError } = await supabase.from('friendships')
+        .select('*').eq('user_email', user.email.toLowerCase())
+        .order('created_at', { ascending: false }).limit(50);
+      if (friendsError) throw friendsError;
       if (cancelled) return;
       setFriends(rows);
 
@@ -77,15 +76,14 @@ export default function Friends() {
       const [incoming, waiting, playedPage] = await Promise.all([
         loadIncomingInvites(user),
         findMyWaitingLobby(user),
-        db.entities.MatchResult.filter(
-          { player_email: user.email },
-          { sort: '-created_date', limit: 60 }
-        ),
+        supabase.from('match_results').select('id,player_email,opponent_email,opponent_name,teammate_emails,won,mode,created_at')
+          .eq('player_email', user.email.toLowerCase()).order('created_at', { ascending: false }).limit(60),
       ]);
       if (cancelled) return;
       setInvites(incoming);
       setLobby(waiting);
-      setRecent(recentPlayers(playedPage.items || [], emails, user.email));
+      if (playedPage.error) throw playedPage.error;
+      setRecent(recentPlayers(playedPage.data || [], emails, user.email));
 
       if (!emails.length) {
         setProfiles({});
@@ -96,35 +94,29 @@ export default function Friends() {
         return;
       }
 
-      const [profilePage, minePage, theirsPage, presenceMap] = await Promise.all([
-        db.entities.PlayerProfile.filter({ user_email: { $in: emails } }, { limit: 50 }),
-        db.entities.MatchResult.filter(
-          { player_email: user.email, opponent_email: { $in: emails } },
-          { sort: '-created_date', limit: 100 }
-        ),
-        db.entities.MatchResult.filter(
-          { player_email: { $in: emails } },
-          { sort: '-created_date', limit: 60 }
-        ),
+      const [profileResult, versusResult, recentResult, presenceMap] = await Promise.all([
+        supabase.rpc('get_my_friend_summaries', { p_friend_emails: emails }),
+        supabase.rpc('get_my_head_to_head', { p_friend_emails: emails }),
+        supabase.rpc('get_my_friend_recent_matches', { p_friend_emails: emails }),
         loadPresence(emails),
       ]);
+      for (const result of [profileResult, versusResult, recentResult]) {
+        if (result.error) throw result.error;
+      }
       if (cancelled) return;
 
       const profileMap = {};
-      (profilePage.items || []).forEach((record) => {
-        profileMap[record.user_email] = record;
+      (profileResult.data || []).forEach((record) => {
+        profileMap[record.friend_email] = record;
       });
 
       const versus = {};
-      (minePage.items || []).forEach((record) => {
-        const entry = versus[record.opponent_email] || { wins: 0, losses: 0 };
-        if (record.won) entry.wins += 1;
-        else entry.losses += 1;
-        versus[record.opponent_email] = entry;
+      (versusResult.data || []).forEach((record) => {
+        versus[record.opponent_email] = { wins: Number(record.wins) || 0, losses: Number(record.losses) || 0 };
       });
 
       const recent = {};
-      (theirsPage.items || []).forEach((record) => {
+      (recentResult.data || []).forEach((record) => {
         const list = recent[record.player_email] || [];
         if (list.length < 4) list.push(record);
         recent[record.player_email] = list;
@@ -168,16 +160,15 @@ export default function Friends() {
     }
 
     let name = clean.split('@')[0];
-    const found = await db.entities.PlayerProfile.filter({ user_email: clean }, { limit: 1 }).catch(
-      () => null
-    );
-    const profile = found?.items?.[0];
-    if (profile?.display_name) name = profile.display_name;
-    await db.entities.Friendship.create({
-      user_email: user.email,
+    const found = await supabase.rpc('get_my_friend_summaries', { p_friend_emails: [clean] });
+    if (found.error) throw found.error;
+    if (found.data?.[0]?.display_name) name = found.data[0].display_name;
+    const { error } = await supabase.from('friendships').insert({
+      user_email: user.email.toLowerCase(),
       friend_email: clean,
       friend_name: name,
     });
+    if (error) throw error;
   }
 
   async function handleAdd(e) {
@@ -211,7 +202,8 @@ export default function Friends() {
   async function handleRemove(friend) {
     setBusy(true);
     try {
-      await db.entities.Friendship.delete(friend.id);
+      const { error } = await supabase.from('friendships').delete().eq('id', friend.id).eq('user_email', user.email.toLowerCase());
+      if (error) throw error;
       setFriends((current) => current.filter((row) => row.id !== friend.id));
     } finally {
       setBusy(false);
