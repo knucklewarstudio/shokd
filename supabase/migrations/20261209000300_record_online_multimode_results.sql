@@ -103,8 +103,8 @@ BEGIN
     RAISE EXCEPTION USING errcode = 'P0001', message = 'MATCH_PARTICIPANTS_INVALID';
   END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM jsonb_array_elements(v_participants) p
-    WHERE p->>'email' = v_caller_email
+    SELECT 1 FROM jsonb_array_elements(v_participants) AS p(value)
+    WHERE p.value->>'email' = v_caller_email
   ) THEN
     RAISE EXCEPTION USING errcode = '42501', message = 'CALLER_NOT_PARTICIPANT';
   END IF;
@@ -145,19 +145,19 @@ BEGIN
       ELSE v_side = v_winner_side
     END;
 
-    SELECT coalesce(jsonb_agg(p->>'email'), '[]'::jsonb)
+    SELECT coalesce(jsonb_agg(p.value->>'email'), '[]'::jsonb)
     INTO v_teammates
-    FROM jsonb_array_elements(v_participants) p
-    WHERE p->>'email' <> v_email
+    FROM jsonb_array_elements(v_participants) AS p(value)
+    WHERE p.value->>'email' <> v_email
       AND v_match.mode = 'teams'
-      AND p->>'team' = v_team;
+      AND p.value->>'team' = v_team;
 
-    SELECT string_agg(p->>'email', ',' ORDER BY p->>'side'),
-           string_agg(p->>'name', ', ' ORDER BY p->>'side')
+    SELECT string_agg(p.value->>'email', ',' ORDER BY p.value->>'side'),
+           string_agg(p.value->>'name', ', ' ORDER BY p.value->>'side')
     INTO v_opponent_emails, v_opponent_names
-    FROM jsonb_array_elements(v_participants) p
-    WHERE p->>'email' <> v_email
-      AND (v_match.mode <> 'teams' OR p->>'team' <> v_team);
+    FROM jsonb_array_elements(v_participants) AS p(value)
+    WHERE p.value->>'email' <> v_email
+      AND (v_match.mode <> 'teams' OR p.value->>'team' <> v_team);
 
     v_units_raw := v_match.game_state->'unitKills'->>v_side;
     IF v_units_raw ~ '^[0-9]+$' AND v_units_raw::numeric <= 2147483647 THEN
