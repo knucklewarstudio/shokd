@@ -206,6 +206,8 @@ export default function Play() {
       const next = applyAction(state, { type: 'BOT_STEP' });
       if (next === state) return;
       if (match.__supabase) {
+        if (onlineActionRef.current) return;
+        onlineActionRef.current = true;
         setOnlineState(next);
         saveMatchState(match.id, next)
           .then((saved) => {
@@ -213,7 +215,8 @@ export default function Play() {
             if (savedState) setOnlineState(savedState);
             if (saved) setMatch({ ...saved, __supabase: true, __supabaseSide: 'player' });
           })
-          .catch((error) => console.error('Online bot turn failed:', error));
+          .catch((error) => console.error('Online bot turn failed:', error))
+          .finally(() => { onlineActionRef.current = false; });
       } else {
         next.seq = (state.seq || 0) + 1;
         setOnlineState(next);
