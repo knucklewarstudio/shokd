@@ -26,7 +26,7 @@ import {
   seatsFilled,
   sideForSeat,
   sidesOfMatch,
-} from '@/game/online';
+} from '@/game/legacyOnline';
 import SeatList from '@/components/game/SeatList';
 import LobbyInvitePanel from '@/components/game/LobbyInvitePanel';
 import ColorPicker from '@/components/game/ColorPicker';
