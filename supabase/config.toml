@@ -41,3 +41,12 @@ verify_jwt = true
 
 [functions.admin-accounts]
 verify_jwt = true
+
+[functions.discord-interactions]
+verify_jwt = false
+
+[functions.discord-link-account]
+verify_jwt = true
+
+[functions.discord-sync-commands]
+verify_jwt = true
