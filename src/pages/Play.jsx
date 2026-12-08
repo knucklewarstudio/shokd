@@ -97,10 +97,10 @@ export default function Play() {
 
   const online = stage === 'game' && !!match && !!onlineState;
   const state = online ? onlineState : localState;
+  const onlineEmail = supabaseUser?.email || user?.email;
   const mySide = online ? match?.__supabaseSide || sideForSeat(match, onlineEmail) : null;
   const spectating = online && !mySide;
   const canUseOnline = isAuthenticated || !!supabaseUser;
-  const onlineEmail = supabaseUser?.email || user?.email;
   const requestedLobbyMode = lobbyPreview?.mode || lobbyModeParam || (['teams', 'assassins', 'ffa'].includes(prefs.variant) ? prefs.variant : 'duel');
   const useMultiModeLobby = !!tournamentId || ['teams', 'assassins', 'ffa'].includes(requestedLobbyMode);
   const homeSide = online ? mySide || 'player' : 'player';
