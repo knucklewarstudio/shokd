@@ -5,7 +5,6 @@ import { supabase } from '@/api/supabaseClient';
 import { CARDS } from './cards';
 import { fetchProfile } from './profile';
 import { loadUnlocks, lockedPool } from './unlocks';
-import { CREDITS_PER_ACHIEVEMENT } from './credits';
 import { ensureCardSets, getCardSets } from './cardSets';
 
 export const ACHIEVEMENTS = [
