@@ -290,6 +290,10 @@ begin
     raise exception 'matches.size must exist for multi-mode lobbies';
   end if;
 
+  if position('tournament_id' in pg_get_functiondef('private.match_lobby_preview(public.matches)'::regprocedure)) = 0 then
+    raise exception 'Safe lobby previews must include tournament association';
+  end if;
+
   if to_regprocedure('public.get_authenticated_match_state(uuid)') is null then
     raise exception 'Authenticated multi-mode match state RPC is missing';
   end if;
