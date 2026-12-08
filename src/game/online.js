@@ -2,7 +2,6 @@ import supabaseOnlineMatch from './supabaseOnlineMatch.js';
 
 
 import { createGame } from '@/game/engine';
-import { FFA_COLOR_IDS } from '@/game/palette';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -151,12 +150,6 @@ export async function openLobbies() {
 /** Lobby bots use a reserved email marker so they fit the existing Match seat schema. */
 const BOT_EMAIL = (side) => 'shokd-bot:' + side;
 const isBotSeat = (record, side) => emailForSide(record, side) === BOT_EMAIL(side);
-const unreadyHumanSeats = (record) => Object.fromEntries(
-  sidesOfMatch(record)
-    .filter((side) => emailForSide(record, side) && !isBotSeat(record, side))
-    .map((side) => [readyFieldForSide(side), false])
-);
-
 /** Host adds a bot to the first empty seat in a waiting lobby. */
 export async function addBotToLobby(record, user) {
   if (!record?.id || record.status !== 'waiting' || record.host_email !== user?.email) return record;
