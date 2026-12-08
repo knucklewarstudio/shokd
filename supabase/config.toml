@@ -8,6 +8,13 @@ max_rows = 1000
 
 [db]
 major_version = 15
+port = 55432
+shadow_port = 55430
+
+[inbucket]
+port = 55434
+smtp_port = 55435
+pop3_port = 55436
 
 [realtime]
 enabled = true
@@ -49,4 +56,7 @@ verify_jwt = false
 verify_jwt = true
 
 [functions.discord-sync-commands]
+verify_jwt = true
+
+[functions.admin-developer-tools]
 verify_jwt = true

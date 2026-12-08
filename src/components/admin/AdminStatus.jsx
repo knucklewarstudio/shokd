@@ -1,4 +1,4 @@
-import db from '@/api/base44Client';
+import supabase from '@/api/supabaseClient';
 import { useCallback, useEffect, useState } from 'react';
 
 import { ExternalLink, Loader2, RefreshCw, Rocket } from 'lucide-react';
@@ -24,9 +24,10 @@ export default function AdminStatus() {
     setLoading(true);
     setError('');
     try {
-      const res = await db.functions.invoke('integrationStatus', { repo: target || '' });
-      if (res.data?.error) throw new Error(res.data.error);
-      setStatus(res.data);
+      const { data, error: invokeError } = await supabase.functions.invoke('admin-developer-tools', { body: { action: 'integrationStatus', repo: target || '' } });
+      if (invokeError) throw invokeError;
+      if (data?.error) throw new Error(data.error);
+      setStatus(data);
     } catch (err) {
       setStatus(null);
       setError(err?.response?.data?.error || err?.message || 'Could not read the connection status');
@@ -69,9 +70,10 @@ export default function AdminStatus() {
     setPreviewLoading(true);
     setPreviewError('');
     try {
-      const res = await db.functions.invoke('deployPreview', { action });
-      if (res.data?.error) throw new Error(res.data.error);
-      setPreview(res.data || null);
+      const { data, error: invokeError } = await supabase.functions.invoke('admin-developer-tools', { body: { action: 'deployPreview', mode: action } });
+      if (invokeError) throw invokeError;
+      if (data?.error) throw new Error(data.error);
+      setPreview(data || null);
     } catch (err) {
       setPreviewError(err?.response?.data?.error || err?.message || 'Could not reach the preview deployment workflow');
     } finally {
