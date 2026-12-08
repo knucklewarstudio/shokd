@@ -1,10 +1,10 @@
 const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
 
 
+import { supabase } from '@/api/supabaseClient';
 import { CARDS } from './cards';
 import { fetchProfile } from './profile';
-import { loadUnlocks, lockedPool } from './unlocks';
-import { CREDITS_PER_ACHIEVEMENT } from './credits';
+import { loadUnlocks } from './unlocks';
 import { ensureCardSets, getCardSets } from './cardSets';
 
 export const ACHIEVEMENTS = [
@@ -169,11 +169,12 @@ export async function loadAchievementData(user) {
     db.entities.Deck.filter({ owner_email: user.email }, { limit: 30 }),
     db.entities.Friendship.filter({ user_email: user.email }, { limit: 50 }),
     loadUnlocks(user),
-    db.entities.AchievementClaim.filter({ user_email: user.email }, { limit: 50 }),
+    supabase.from('achievement_claims').select('id,achievement_id,card_set,crate_opened,card_id,created_at').eq('owner_id', user.id).limit(100),
   ]);
 
   const results = resultsPage.items || [];
-  const claims = claimPage.items || [];
+  if (claimPage.error) throw claimPage.error;
+  const claims = claimPage.data || [];
   const claimedIds = new Set(claims.map((claim) => claim.achievement_id));
 
   const customMapResults = results.filter((row) => {
@@ -221,35 +222,23 @@ export async function loadAchievementData(user) {
 }
 
 export async function claimAchievement(user, achievementId) {
-  if (!user?.email) return null;
+  if (!user?.id || !user?.email) return null;
   const achievement = ACHIEVEMENTS.find((entry) => entry.id === achievementId);
-  const claim = await db.entities.AchievementClaim.create({
-    user_email: user.email,
-    achievement_id: achievementId,
-    card_set: achievement?.set || 'core',
-    crate_opened: false,
+  if (!achievement) throw new Error('Unknown achievement');
+  const { data, error } = await supabase.rpc('claim_achievement_reward', {
+    p_achievement_id: achievementId,
+    p_card_set: achievement.set || 'core',
   });
-  // Every claimed achievement pays credits towards the Pack store.
-  const profile = await fetchProfile(user);
-  if (profile) {
-    await db.entities.PlayerProfile.update(profile.id, {
-      credits: (profile.credits || 0) + CREDITS_PER_ACHIEVEMENT,
-    });
-  }
-  return claim;
+  if (error) throw error;
+  return data?.claim || null;
 }
 
-/** Opens one crate: unlocks a random locked card. Returns the card id, or null when all are owned. */
+/** Opens one claimed crate using a transactional Supabase operation. */
 export async function openCrate(user, claim) {
-  if (!user?.email || !claim) return null;
-  const owned = await loadUnlocks(user);
-  const pool = lockedPool(owned, claim.card_set || 'core');
-  if (!pool.length) {
-    await db.entities.AchievementClaim.update(claim.id, { crate_opened: true });
-    return null;
-  }
-  const cardId = pool[Math.floor(Math.random() * pool.length)];
-  await db.entities.CardUnlock.create({ user_email: user.email, card_id: cardId });
-  await db.entities.AchievementClaim.update(claim.id, { crate_opened: true, card_id: cardId });
-  return cardId;
+  if (!user?.id || !claim?.id) return null;
+  const { data, error } = await supabase.rpc('open_player_crate', {
+    p_claim_id: claim.id,
+  });
+  if (error) throw error;
+  return data?.card_id || null;
 }

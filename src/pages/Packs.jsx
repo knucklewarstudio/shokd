@@ -50,6 +50,8 @@ export default function Packs() {
     setCredits((value) => Math.max(0, value - pack.cost));
     try {
       const cards = await openPack(user, pack);
+      const wallet = await loadCredits(user);
+      setCredits(wallet.credits);
       setPulls(cards);
       setUnlocked((current) => [...current, ...cards.map((card) => card.id)]);
       toast({

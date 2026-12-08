@@ -1,6 +1,4 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
-
+import { supabase } from '@/api/supabaseClient';
 import { CARDS, CARD_LIBRARY } from './cards';
 import { collectorPoolSets } from './cardSets';
 
@@ -25,11 +23,16 @@ export function totalLocked() {
   return CARD_LIBRARY.filter((card) => isLockedCard(card.id)).length;
 }
 
-/** Card ids this player has opened from crates. */
+/** Card ids this player has opened from Supabase. */
 export async function loadUnlocks(user) {
-  if (!user?.email) return [];
-  const page = await db.entities.CardUnlock.filter({ user_email: user.email }, { limit: 200 });
-  return (page.items || []).map((record) => record.card_id).filter(Boolean);
+  if (!user?.id) return [];
+  const { data, error } = await supabase
+    .from('card_unlocks')
+    .select('card_id')
+    .eq('owner_id', user.id)
+    .limit(1000);
+  if (error) throw error;
+  return (data || []).map((record) => record.card_id).filter(Boolean);
 }
 
 /** Cards from the sets the admin added to the collector pool. */
