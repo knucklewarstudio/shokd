@@ -63,6 +63,7 @@ export default function Play() {
   const lobbyCode = searchParams.get('lobby');
   const tournamentId = searchParams.get('tournament') || '';
   const lobbyModeParam = searchParams.get('lobbyMode') || '';
+  const lobbyVariantParam = searchParams.get('lobbyVariant') || '';
   const [stage, setStage] = useState(() => {
     if (lobbyCode || tournamentId) return 'lobby';
     const go = new URLSearchParams(window.location.search).get('go') === '1';
@@ -135,10 +136,12 @@ export default function Play() {
   // Resolve a shared lobby code before selecting the correct duel or multi-mode lobby flow.
   useEffect(() => {
     if (!supabaseUser || !lobbyCode) {
+      setLobbyPreview(null);
       setLobbyLookupDone(true);
       return undefined;
     }
     if (lobbyModeParam) {
+      setLobbyPreview(null);
       setLobbyLookupDone(true);
       return undefined;
     }
@@ -801,7 +804,7 @@ export default function Play() {
               user={supabaseUser}
               deckList={deckList}
               scenario={prefs.scenario}
-              variant={prefs.variant}
+              variant={lobbyPreview?.variant || lobbyVariantParam || prefs.variant}
               players={prefs.players}
               map={prefs.map}
               initialCode={lobbyCode || ''}
@@ -813,7 +816,7 @@ export default function Play() {
             <SupabaseOnlineLobby
               deckList={deckList}
               scenario={prefs.scenario}
-              variant={prefs.variant}
+              variant={lobbyVariantParam || prefs.variant}
               map={prefs.map}
               initialCode={lobbyCode || ''}
               onEnter={enterMatch}
