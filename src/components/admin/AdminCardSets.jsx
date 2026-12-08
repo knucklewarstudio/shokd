@@ -61,7 +61,7 @@ export default function AdminCardSets() {
       if (result.error) throw result.error;
       const saved = result.data;
       const { error: syncError } = await supabase.from('card_info').upsert(cards.map((card, index) => {
-        const cardSlug = slugify(card.slug || card.name);
+        const cardSlug = card.slug || slugify(card.name);
         const special = slugify(key) === 'tothestars' && slugify(card.name) === 'divertpower';
         return { card_id: special ? 'tothestars_divertpower' : `${key}_${cardSlug}${index ? `_${index}` : ''}`, name: card.name, type: ['Unit', 'Generator', 'Command', 'Infrastructure'].includes(card.type) ? card.type : 'Unit', cost: Number(card.cost) || 1, amp: Number(card.amp) || 0, cap: Number(card.cap) || 0, bonus: Number(card.bonus) || 0, props: Array.isArray(card.props) ? card.props : [], text: card.text || '', set: key, effect: card.effect || (special ? 'divertpower' : null), amount: Number(card.amount) || 0 };
       }), { onConflict: 'card_id' });
