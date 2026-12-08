@@ -109,7 +109,7 @@ export function createSupabaseOnlineMatch(client) {
       const seatColors = mode === 'ffa'
         ? { player: COLORS.has(color) ? color : 'lime' }
         : {};
-      const { data, error } = await client.rpc('create_authenticated_match_lobby', {
+      const { data, error } = await client.rpc('create_authenticated_match_lobby_safe', {
         p_code: Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join(''),
         p_mode: mode,
         p_variant: actualVariant,
@@ -133,7 +133,7 @@ export function createSupabaseOnlineMatch(client) {
       if (user?.email && String(user.email).toLowerCase() !== String(current.email).toLowerCase()) {
         throw new Error('The signed-in account changed. Refresh and try again.');
       }
-      const { error } = await client.rpc('join_authenticated_match_seat', {
+      const { error } = await client.rpc('join_authenticated_match_seat_safe', {
         p_match_id: id,
         p_display_name: current.user_metadata?.full_name || current.user_metadata?.name || current.email.split('@')[0],
         p_deck: deckList,
@@ -148,7 +148,7 @@ export function createSupabaseOnlineMatch(client) {
       if (user?.email && String(user.email).toLowerCase() !== String(current.email).toLowerCase()) {
         throw new Error('The signed-in account changed. Refresh and try again.');
       }
-      const { error } = await client.rpc('add_authenticated_match_spectator', {
+      const { error } = await client.rpc('add_authenticated_match_spectator_safe', {
         p_match_id: id,
         p_display_name: current.user_metadata?.full_name || current.user_metadata?.name || current.email.split('@')[0],
       });
@@ -162,7 +162,7 @@ export function createSupabaseOnlineMatch(client) {
       if (user?.email && String(user.email).toLowerCase() !== String(current.email).toLowerCase()) {
         throw new Error('The signed-in account changed. Refresh and try again.');
       }
-      const { error } = await client.rpc('leave_authenticated_match_lobby', { p_match_id: id });
+      const { error } = await client.rpc('leave_authenticated_match_lobby_safe', { p_match_id: id });
       if (error) throw error;
       return null;
     },
@@ -170,7 +170,7 @@ export function createSupabaseOnlineMatch(client) {
     async setReady(match, ready) {
       const id = validMatchId(match?.id);
       if (typeof ready !== 'boolean') throw new TypeError('A ready flag is required.');
-      const { error } = await client.rpc('set_authenticated_match_ready', { p_match_id: id, p_ready: ready });
+      const { error } = await client.rpc('set_authenticated_match_ready_safe', { p_match_id: id, p_ready: ready });
       if (error) throw error;
       return readMatch(id);
     },
@@ -178,7 +178,7 @@ export function createSupabaseOnlineMatch(client) {
     async setSeatColor(match, color) {
       const id = validMatchId(match?.id);
       if (!COLORS.has(color)) throw new TypeError('Invalid FFA color.');
-      const { error } = await client.rpc('set_authenticated_match_seat_color', { p_match_id: id, p_color: color });
+      const { error } = await client.rpc('set_authenticated_match_seat_color_safe', { p_match_id: id, p_color: color });
       if (error) throw error;
       return readMatch(id);
     },
@@ -188,7 +188,7 @@ export function createSupabaseOnlineMatch(client) {
       if (!['add', 'remove'].includes(action) || !['bot', 'ally', 'foe', 'p5', 'p6'].includes(side)) {
         throw new TypeError('Invalid bot operation.');
       }
-      const { error } = await client.rpc('manage_authenticated_match_bot', {
+      const { error } = await client.rpc('manage_authenticated_match_bot_safe', {
         p_match_id: id, p_action: action, p_side: side,
       });
       if (error) throw error;
@@ -200,7 +200,7 @@ export function createSupabaseOnlineMatch(client) {
       if (!initialState || typeof initialState !== 'object' || initialState.turn !== 'player' || Number(initialState.turnNumber) !== 1) {
         throw new TypeError('A valid initial game state is required.');
       }
-      const { error } = await client.rpc('start_authenticated_match', {
+      const { error } = await client.rpc('start_authenticated_match_safe', {
         p_match_id: id,
         p_initial_state: { ...initialState, seq: 0 },
       });
@@ -213,7 +213,7 @@ export function createSupabaseOnlineMatch(client) {
       if (!state || typeof state !== 'object') throw new TypeError('A valid game state is required.');
       const expectedSeq = Math.max(0, Number(state.seq) || 0);
       const nextState = { ...state, seq: expectedSeq + 1 };
-      const { error } = await client.rpc('submit_authenticated_match_state', {
+      const { error } = await client.rpc('submit_authenticated_match_state_safe', {
         p_match_id: id,
         p_expected_seq: expectedSeq,
         p_state: nextState,
