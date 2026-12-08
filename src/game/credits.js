@@ -1,6 +1,5 @@
 import { supabase } from '@/api/supabaseClient';
 import { CARDS } from './cards';
-import { loadUnlocks, lockedPool } from './unlocks';
 import { customPacks, ensureCardSets } from './cardSets';
 import { HOLIDAY_CRATE, ensureHolidayCards } from './holiday';
 import { getSetting, loadSiteConfig } from './siteConfig';
@@ -65,20 +64,9 @@ export async function loadCredits(user) {
 /** Spends credits and unlocks the selected cards in one server-side transaction. */
 export async function openPack(user, pack) {
   if (!user?.id || !user?.email) throw new Error('Sign in to open packs');
-  const owned = await loadUnlocks(user);
-  const pool = lockedPool(owned, pack.set || 'core');
-  if (!pool.length) throw new Error('Every card in this set is already unlocked');
-
-  const working = [...pool];
-  const picks = [];
-  for (let i = 0; i < pack.pulls && working.length; i += 1) {
-    picks.push(working.splice(Math.floor(Math.random() * working.length), 1)[0]);
-  }
-
-  const { error } = await supabase.rpc('purchase_player_pack', {
+  const { data, error } = await supabase.rpc('purchase_player_pack', {
     p_pack_id: pack.id,
-    p_card_ids: picks,
   });
   if (error) throw error;
-  return picks.map((cardId) => CARDS[cardId]).filter(Boolean);
+  return (data?.card_ids || []).map((cardId) => CARDS[cardId]).filter(Boolean);
 }
