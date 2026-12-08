@@ -176,8 +176,8 @@ BEGIN
       v_ledger_key,
       v_email,
       coalesce(nullif(btrim(v_profile.display_name), ''), split_part(v_profile.email, '@', 1)),
-      coalesce(v_opponent_emails, ''),
-      coalesce(v_opponent_names, ''),
+      nullif(coalesce(v_opponent_emails, ''), ''),
+      nullif(coalesce(v_opponent_names, ''), ''),
       v_teammates,
       v_won,
       'online',
@@ -197,7 +197,8 @@ BEGIN
           wins = wins + CASE WHEN v_won THEN 1 ELSE 0 END,
           losses = losses + CASE WHEN v_won THEN 0 ELSE 1 END,
           streak = CASE WHEN v_won THEN streak + 1 ELSE 0 END,
-          best_streak = greatest(best_streak, CASE WHEN v_won THEN streak + 1 ELSE 0 END)
+          best_streak = greatest(best_streak, CASE WHEN v_won THEN streak + 1 ELSE 0 END),
+          updated_at = now()
       WHERE id = v_profile.id;
       v_recorded := v_recorded + 1;
     END IF;
