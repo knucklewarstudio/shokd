@@ -140,12 +140,8 @@ export default function Play() {
       setLobbyLookupDone(true);
       return undefined;
     }
-    if (lobbyModeParam) {
-      setLobbyPreview(null);
-      setLobbyLookupDone(true);
-      return undefined;
-    }
     let active = true;
+    setLobbyPreview(null);
     setLobbyLookupDone(false);
     supabaseOnlineMatch.getLobbyByCode(lobbyCode)
       .then((preview) => { if (active) setLobbyPreview(preview); })
