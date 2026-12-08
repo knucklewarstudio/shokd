@@ -29,6 +29,9 @@ begin
   if v_match.status <> 'waiting' or lower(coalesce(v_match.host_email,'')) <> v_email then
     raise exception 'Only the host can manage bots in a waiting lobby' using errcode = '42501';
   end if;
+  if p_action = 'add' and v_match.tournament_id is not null then
+    raise exception 'Practice bots are not available in tournament lobbies' using errcode = '22023';
+  end if;
 
   if p_side = 'bot' then v_side_index := 2;
   elsif p_side = 'ally' then v_side_index := 3;
