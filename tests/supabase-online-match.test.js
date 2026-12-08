@@ -52,6 +52,34 @@ test('creates a mode-specific lobby through the authenticated RPC and reads its 
   assert.deepEqual(rpcCalls[1], ['get_authenticated_match_state', { p_match_id: MATCH_ID }]);
 });
 
+
+test('accepts all four supported match formats with their required seat counts', async () => {
+  const formats = [
+    { mode: 'duel', variant: 'classic', players: 2 },
+    { mode: 'teams', variant: 'teams', players: 4 },
+    { mode: 'assassins', variant: 'assassins', players: 6 },
+    { mode: 'ffa', variant: 'ffa', players: 4 },
+  ];
+  for (const format of formats) {
+    const { client, rpcCalls } = clientStub({
+      rpcHandlers: {
+        create_authenticated_match_lobby_safe: async () => ({ data: { id: MATCH_ID }, error: null }),
+        get_authenticated_match_state: async () => ({ data: { id: MATCH_ID, status: 'waiting' }, error: null }),
+      },
+    });
+    const api = createSupabaseOnlineMatch(client);
+    await api.createLobby({
+      user: USER, deckList: [['livewire', 3]], scenario: 'standard',
+      map: 'open', size: 9, ...format,
+    });
+    const [, args] = rpcCalls[0];
+    assert.equal(args.p_mode, format.mode);
+    assert.equal(args.p_variant, format.variant);
+    assert.equal(args.p_players, format.players);
+    assert.deepEqual(args.p_seat_colors, format.mode === 'ffa' ? { player: 'lime' } : {});
+  }
+});
+
 test('joins a seat and adds spectators only through their dedicated RPCs', async () => {
   const safeMatch = { id: MATCH_ID, status: 'waiting', mode: 'ffa' };
   const { client, rpcCalls } = clientStub({
