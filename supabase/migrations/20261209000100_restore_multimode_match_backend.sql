@@ -38,7 +38,7 @@ AS $function$
       then (p_match).p6_email when coalesce((p_match).p6_email,'') <> '' then 'occupied' else '' end,
     'p6_name', (p_match).p6_name
   )
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.create_authenticated_match_lobby(p_code text, p_mode text, p_variant text, p_players integer, p_scenario text, p_map text, p_size integer, p_host_name text, p_host_deck jsonb, p_seat_colors jsonb DEFAULT '{}'::jsonb, p_tournament_id uuid DEFAULT NULL::uuid)
@@ -119,7 +119,7 @@ begin
   ) returning * into v_match;
   return v_match;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.join_authenticated_match_seat(p_match_id uuid, p_display_name text, p_deck jsonb)
@@ -212,7 +212,7 @@ begin
   end if;
   return v_match;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.leave_authenticated_match_lobby(p_match_id uuid)
@@ -298,7 +298,7 @@ begin
 
   return v_match;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.add_authenticated_match_spectator(p_match_id uuid, p_display_name text)
@@ -346,7 +346,7 @@ begin
   returning * into v_match;
   return v_match;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.manage_authenticated_match_bot(p_match_id uuid, p_action text, p_side text)
@@ -485,7 +485,7 @@ begin
   end if;
   return v_match;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.set_authenticated_match_ready(p_match_id uuid, p_ready boolean)
@@ -522,7 +522,7 @@ begin
   end if;
   return v_match;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.set_authenticated_match_seat_color(p_match_id uuid, p_color text)
@@ -574,7 +574,7 @@ begin
   returning * into v_match;
   return v_match;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.start_authenticated_match(p_match_id uuid, p_initial_state jsonb)
@@ -640,7 +640,7 @@ begin
   returning * into v_match;
   return v_match;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.submit_authenticated_match_state(p_match_id uuid, p_expected_seq bigint, p_state jsonb)
@@ -755,7 +755,7 @@ begin
   returning * into v_match;
   return v_match;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.get_match_lobby_preview(p_code text)
@@ -769,7 +769,7 @@ AS $function$
   where upper(m.code) = upper(regexp_replace(coalesce(p_code,''), '[^A-Z0-9]', '', 'g'))
   order by m.created_at desc
   limit 1
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.list_open_match_lobby_previews()
@@ -783,7 +783,7 @@ AS $function$
   where m.status = 'waiting'
   order by m.created_at desc
   limit 30
-$function$
+$function$;
 
 
 REVOKE ALL ON FUNCTION private.match_lobby_preview(public.matches) FROM PUBLIC, anon, authenticated;
