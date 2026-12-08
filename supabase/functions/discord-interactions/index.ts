@@ -58,6 +58,7 @@ function mapBlock(map: any) {
   return [
     `**${map.name}** · ${dimensions}`,
     map.blurb || "",
+    map.is_active ? "Status · Published" : "Status · Unpublished",
     `Spawns · ${Array.isArray(map.spawns) ? map.spawns.length : 0}`,
     specialTiles ? `Special tiles · ${specialTiles}` : "No special tiles listed.",
   ].filter(Boolean).join("\n");
@@ -110,14 +111,14 @@ Deno.serve(async (req: Request) => {
       const query = option(payload, "name").slice(0, 80).replace(/[%_]/g, " ").trim();
       let mapQuery = db.from("game_maps")
         .select("key,name,blurb,size,rows,cols,spawns,nodes,is_active")
-        .eq("is_active", true).order("name").limit(10);
+        .order("name").limit(10);
       if (query) mapQuery = mapQuery.ilike("name", `%${query}%`);
       const { data: maps, error: mapError } = await mapQuery;
       if (mapError) throw mapError;
       if (!maps?.length) {
         return reply(query
-          ? `No active Shokd map matched "${query}".`
-          : "There are no published maps available right now.");
+          ? `No Shokd map matched "${query}".`
+          : "There are no maps in the catalogue yet.");
       }
       return reply(maps.map(mapBlock).join("\n\n"));
     }
