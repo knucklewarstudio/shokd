@@ -40,7 +40,7 @@ BEGIN
     FROM jsonb_array_elements(coalesce(v_match.spectators, '[]'::jsonb)) AS s(value)
     WHERE lower(coalesce(s.value->>'email', '')) = v_email
   );
-  v_is_admin := public.is_admin();
+  v_is_admin := private.is_admin();
 
   IF NOT (v_is_player OR v_is_spectator OR v_is_admin) THEN
     RAISE EXCEPTION 'You are not a participant or spectator in this match' USING errcode = '42501';
