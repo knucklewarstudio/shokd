@@ -29,7 +29,7 @@ export async function loadUnlocks(user) {
   const { data, error } = await supabase
     .from('card_unlocks')
     .select('card_id')
-    .eq('user_email', user.email.toLowerCase())
+    .eq('owner_id', user.id)
     .limit(1000);
   if (error) throw error;
   return (data || []).map((record) => record.card_id).filter(Boolean);
