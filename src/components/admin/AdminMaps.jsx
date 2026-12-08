@@ -1,4 +1,4 @@
-import db from '@/api/base44Client';
+import { supabase } from '@/api/supabaseClient';
 import { useEffect, useState } from 'react';
 
 import MapEditor from '@/components/admin/MapEditor';
@@ -25,8 +25,9 @@ export default function AdminMaps() {
   const [loading, setLoading] = useState(true);
 
   async function reload() {
-    const page = await db.entities.GameMap.filter({}, { sort: '-created_date', limit: 100 });
-    const rows = page?.items || [];
+    const { data, error } = await supabase.from('game_maps').select('*').order('created_at', { ascending: false }).limit(100);
+    if (error) throw error;
+    const rows = data || [];
     setMaps(rows);
     return rows;
   }
@@ -70,12 +71,14 @@ export default function AdminMaps() {
         cols: Number(draft.cols) || 9,
         size: Number(draft.rows) === Number(draft.cols) ? Number(draft.rows) : 9,
         is_active: !!draft.is_active,
-        spawns: JSON.stringify(draft.spawns),
-        nodes: JSON.stringify(nodes),
+        spawns: draft.spawns,
+        nodes,
       };
-      const saved = draft.id
-        ? await db.entities.GameMap.update(draft.id, payload)
-        : await db.entities.GameMap.create(payload);
+      const result = draft.id
+        ? await supabase.from('game_maps').update(payload).eq('id', draft.id).select().single()
+        : await supabase.from('game_maps').insert(payload).select().single();
+      if (result.error) throw result.error;
+      const saved = result.data;
       await refreshMaps();
       const rows = await reload();
       setSelected(rows.find((row) => row.id === saved.id) || null);
@@ -92,7 +95,8 @@ export default function AdminMaps() {
     setBusy(true);
     setError('');
     try {
-      await db.entities.GameMap.delete(draft.id);
+      const { error: deleteError } = await supabase.from('game_maps').delete().eq('id', draft.id);
+      if (deleteError) throw deleteError;
       await refreshMaps();
       await reload();
       setSelected(null);

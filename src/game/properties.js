@@ -1,4 +1,4 @@
-import db from '@/api/base44Client';
+import { supabase } from '@/api/supabaseClient';
 import { PROPERTY_TEXT } from './cards';
 
 export const ENGINE_BEHAVIOURS = [
@@ -121,9 +121,10 @@ export function customProperties() {
 
 export async function ensureProperties() {
   if (!loading) {
-    loading = db.entities.CardProperty.filter({}, { sort: 'created_date', limit: 200 })
-      .then((page) => {
-        const rows = page?.items || [];
+    loading = supabase.from('card_properties').select('*').order('created_at', { ascending: true }).limit(200)
+      .then(({ data, error }) => {
+        if (error) throw error;
+        const rows = data || [];
         customs = rows
           .filter((row) => row.name && row.is_active !== false)
           .map((row) => ({

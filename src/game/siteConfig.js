@@ -1,4 +1,4 @@
-import db from '@/api/base44Client';
+import { supabase } from '@/api/supabaseClient';
 let cache = null;
 let loading = null;
 
@@ -6,9 +6,10 @@ let loading = null;
 export async function loadSiteConfig(force = false) {
   if (force) loading = null;
   if (!loading) {
-    loading = db.entities.SiteConfig.filter({}, { limit: 100 })
-      .then((page) => {
-        cache = Object.fromEntries((page?.items || []).map((record) => [record.key, record.value]));
+    loading = supabase.from('site_config').select('key,value').limit(100)
+      .then(({ data, error }) => {
+        if (error) throw error;
+        cache = Object.fromEntries((data || []).map((record) => [record.key, record.value]));
         return cache;
       })
       .catch(() => {
@@ -27,10 +28,8 @@ export const isHolidayLive = () => getSetting('holiday_theme') === 'on';
 
 /** Writes one setting, creating the record the first time. */
 export async function saveSetting(key, value) {
-  const page = await db.entities.SiteConfig.filter({ key }, { limit: 1 });
-  const record = page?.items?.[0];
-  if (record) await db.entities.SiteConfig.update(record.id, { value });
-  else await db.entities.SiteConfig.create({ key, value });
+  const { error } = await supabase.from('site_config').upsert({ key, value }, { onConflict: 'key' });
+  if (error) throw error;
   cache = { ...(cache || {}), [key]: value };
   return value;
 }
