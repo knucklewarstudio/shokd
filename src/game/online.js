@@ -214,22 +214,6 @@ export function buildOnlineGame(record) {
   });
 }
 
-export async function saveMatchState(matchId, state, winnerEmail) {
+export async function saveMatchState(matchId, state) {
   return supabaseOnlineMatch.submitState(matchId, serializeState(state));
-}
-
-export async function saveMatchState(matchId, state, winnerEmail) {
-  const patch = {
-    game_state: serializeState(state),
-    turn_number: state.turnNumber,
-    status: state.winner ? 'finished' : 'active',
-  };
-  if (state.winner) {
-    patch.status = 'finished';
-    patch.winner_email = winnerEmail || '';
-  }
-  await db.entities.Match.update(matchId, patch);
-  if (state.winner) {
-    await db.functions.invoke('recordTournamentResult', { matchId }).catch(() => {});
-  }
 }
