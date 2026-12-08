@@ -312,4 +312,15 @@ begin
   if has_function_privilege('anon', 'public.record_online_multimode_match_result(uuid,uuid)', 'EXECUTE') then
     raise exception 'anon must not execute the privileged multi-mode result RPC';
   end if;
-end $$;
+
+
+  if has_function_privilege('authenticated', 'public.create_authenticated_match_lobby(text,text,text,integer,text,text,integer,text,jsonb,jsonb,uuid)', 'EXECUTE') then
+    raise exception 'authenticated must not execute raw match mutation RPCs';
+  end if;
+  if not has_function_privilege('authenticated', 'public.create_authenticated_match_lobby_safe(text,text,text,integer,text,text,integer,text,jsonb,jsonb,uuid)', 'EXECUTE') then
+    raise exception 'authenticated must execute the safe match creation wrapper';
+  end if;
+  if not has_function_privilege('authenticated', 'public.submit_authenticated_match_state_safe(uuid,bigint,jsonb)', 'EXECUTE') then
+    raise exception 'authenticated must execute the safe match state submission wrapper';
+  end if;
+end $;
