@@ -23,7 +23,6 @@ import {
   leaveLobby,
   modeOf,
   parseState,
-  saveMatchState,
   seatsFilled,
   sideForSeat,
   sidesOfMatch,
