@@ -16,8 +16,6 @@ const FILTERS = [
   { id: 'losses', label: 'Losses' },
 ];
 
-const filterQuery = (id) => (id === 'wins' ? { won: true } : id === 'losses' ? { won: false } : {});
-
 /** Every finished match this player has on record. */
 export default function History() {
   const { user } = useAuth();
