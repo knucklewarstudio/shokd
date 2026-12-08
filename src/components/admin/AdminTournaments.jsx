@@ -1,4 +1,4 @@
-import db from '@/api/base44Client';
+import supabase from '@/api/supabaseClient';
 import { useEffect, useMemo, useState } from 'react';
 
 import SelectField from '@/components/ui/select-field';
@@ -13,6 +13,14 @@ const LABEL = 'block font-mono text-[9px] uppercase tracking-[0.18em] text-muted
 const TOURNAMENT_MODES = MODES.filter(mode => ['classic', 'control', 'teams', 'assassins', 'ffa'].includes(mode.id));
 const STATUSES = ['draft', 'open', 'live', 'finished'];
 const DEFAULT_POINTS = JSON.stringify({ 1: 10, 2: 7, 3: 5, 4: 3, 5: 2, 6: 1 });
+
+function toLocalDateTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 16);
+}
 const BLANK = {
   id: null, name: '', mode: 'classic', format: 'single_elimination', status: 'draft',
   starts_at: '', seats: 8, prize_credits: 500, notes: '', group_count: 4,
@@ -33,16 +41,18 @@ export default function AdminTournaments() {
   const [entriesLoading, setEntriesLoading] = useState(false);
 
   async function reload() {
-    const page = await db.entities.Tournament.filter({}, { sort: '-created_date', limit: 100 });
-    setRows(page?.items || []);
+    const { data, error } = await supabase.from('tournaments').select('*').order('created_at', { ascending: false }).limit(100);
+    if (error) throw error;
+    setRows(data || []);
   }
 
   async function loadEntries(tournament) {
     setSelected(tournament);
     setEntriesLoading(true);
     try {
-      const page = await db.entities.TournamentEntry.filter({ tournament_id: tournament.id }, { sort: 'display_name', limit: 500 });
-      const list = page?.items || [];
+      const { data, error } = await supabase.from('tournament_entries').select('*').eq('tournament_id', tournament.id).order('display_name', { ascending: true }).limit(500);
+      if (error) throw error;
+      const list = data || [];
       setEntries(list);
       setEntryDrafts(Object.fromEntries(list.map(entry => [entry.id, {
         group_id: entry.group_id || '', kills: Number(entry.kills) || 0, placement: Number(entry.placement) || 0,
@@ -57,27 +67,35 @@ export default function AdminTournaments() {
   }, []);
 
   function edit(row) {
-    setDraft({ ...BLANK, ...row, mode: row.format === 'group_points' ? 'ffa' : row.mode || 'classic', starts_at: row.starts_at || '', placement_points: row.placement_points || DEFAULT_POINTS, map: row.map || 'open', size: Number(row.size) || 9, players: Number(row.players) || (row.mode === 'classic' || row.mode === 'control' ? 2 : 4) });
+    setDraft({ ...BLANK, ...row, mode: row.format === 'group_points' ? 'ffa' : row.mode || 'classic', starts_at: toLocalDateTime(row.starts_at), placement_points: typeof row.placement_points === 'string' ? row.placement_points : JSON.stringify(row.placement_points || JSON.parse(DEFAULT_POINTS)), map: row.map || 'open', size: Number(row.size) || 9, players: Number(row.players) || (row.mode === 'classic' || row.mode === 'control' ? 2 : 4) });
   }
 
   async function save() {
     if (!draft.name.trim()) { setNote('Name the tournament first'); return; }
+    let placementPoints;
+    try {
+      placementPoints = typeof draft.placement_points === 'string' ? JSON.parse(draft.placement_points || DEFAULT_POINTS) : draft.placement_points;
+      if (!placementPoints || typeof placementPoints !== 'object' || Array.isArray(placementPoints)) throw new Error();
+    } catch {
+      setNote('Placement points must be valid JSON object data');
+      return;
+    }
     setBusy(true); setNote('');
     try {
       const payload = {
         name: draft.name.trim(), mode: draft.format === 'group_points' ? 'ffa' : draft.mode, format: draft.format, status: draft.status,
-        starts_at: draft.starts_at, seats: Math.max(2, Number(draft.seats) || 2),
+        starts_at: draft.starts_at ? new Date(draft.starts_at).toISOString() : null, seats: Math.max(2, Number(draft.seats) || 2),
         prize_credits: Math.max(0, Number(draft.prize_credits) || 0), notes: draft.notes,
         group_count: Math.max(1, Math.min(26, Number(draft.group_count) || 1)),
         advance_per_group: Math.max(1, Number(draft.advance_per_group) || 1),
         points_per_kill: Math.max(0, Number(draft.points_per_kill) || 0),
-        placement_points: draft.placement_points || DEFAULT_POINTS,
+        placement_points: placementPoints,
         map: draft.map || 'open',
         size: Math.max(7, Math.min(13, Number(draft.size) || 9)),
         players: draft.mode === 'assassins' ? Math.max(3, Math.min(6, Number(draft.players) || 4)) : draft.mode === 'ffa' ? Math.max(2, Math.min(4, Number(draft.players) || 4)) : draft.mode === 'teams' ? 4 : 2,
       };
-      if (draft.id) await db.entities.Tournament.update(draft.id, payload);
-      else await db.entities.Tournament.create(payload);
+      const result = draft.id ? await supabase.from('tournaments').update(payload).eq('id', draft.id) : await supabase.from('tournaments').insert(payload);
+      if (result.error) throw result.error;
       await reload(); setDraft(BLANK); setNote(`${payload.name} saved`);
     } catch (err) { setNote(err.message || 'Could not save that tournament'); }
     finally { setBusy(false); }
@@ -86,14 +104,21 @@ export default function AdminTournaments() {
   async function remove(row) {
     if (!window.confirm(`Delete ${row.name}?`)) return;
     setBusy(true);
-    try { await db.entities.Tournament.delete(row.id); await reload(); if (selected?.id === row.id) setSelected(null); setNote(`${row.name} deleted`); }
+    try {
+      const { error } = await supabase.from('tournaments').delete().eq('id', row.id);
+      if (error) throw error;
+      await reload();
+      if (selected?.id === row.id) setSelected(null);
+      setNote(`${row.name} deleted`);
+    }
     catch (err) { setNote(err.message || 'Could not delete that tournament'); }
     finally { setBusy(false); }
   }
 
   async function setStatus(row, status) {
     try {
-      await db.entities.Tournament.update(row.id, { status });
+      const { error } = await supabase.from('tournaments').update({ status }).eq('id', row.id);
+      if (error) throw error;
       setRows(list => list.map(entry => entry.id === row.id ? { ...entry, status } : entry));
       if (selected?.id === row.id) setSelected({ ...selected, status });
     } catch (err) { setNote(err.message || 'Could not change the status'); }
@@ -107,7 +132,10 @@ export default function AdminTournaments() {
       const updates = groups.flatMap(group => group.entries.map(entry => ({
         id: entry.id, group_id: group.id, group_name: group.name,
       })));
-      await Promise.all(updates.map(update => db.entities.TournamentEntry.update(update.id, { group_id: update.group_id, group_name: update.group_name })));
+      await Promise.all(updates.map(async update => {
+        const { error } = await supabase.from('tournament_entries').update({ group_id: update.group_id, group_name: update.group_name }).eq('id', update.id);
+        if (error) throw error;
+      }));
       await loadEntries(selected);
       setNote('Players distributed into groups');
     } catch (err) { setNote(err.message || 'Could not assign groups'); }
@@ -121,10 +149,12 @@ export default function AdminTournaments() {
     const points = scoreTournamentEntry({ kills, placement }, selected);
     setBusy(true);
     try {
-      await db.entities.TournamentEntry.update(entry.id, {
-        group_id: values.group_id || '', group_name: (selected.group_count ? String.fromCharCode(65 + Math.max(0, Number((values.group_id || '').replace('group-', '')) - 1)) : ''),
+      const { error } = await supabase.from('tournament_entries').update({
+        group_id: values.group_id || null,
+        group_name: values.group_id ? String.fromCharCode(65 + Math.max(0, Number(values.group_id.replace('group-', '')) - 1)) : null,
         kills, placement, points,
-      });
+      }).eq('id', entry.id);
+      if (error) throw error;
       await loadEntries(selected);
       setNote(`${entry.display_name || entry.user_email}: ${points} points saved`);
     } catch (err) { setNote(err.message || 'Could not save player score'); }
