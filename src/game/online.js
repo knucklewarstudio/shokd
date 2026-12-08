@@ -99,6 +99,19 @@ export async function setSeatColor(record, side, color) {
   return supabaseOnlineMatch.setSeatColor(record, color);
 }
 
+export function seatsOf(record) {
+  const solo = modeOf(record) === 'assassins' || modeOf(record) === 'ffa';
+  const colors = seatColors(record);
+  return sidesOfMatch(record).map((side, index) => ({
+    side,
+    team: solo ? null : SIDE_TEAM[side],
+    color: colors[side] || null,
+    email: emailForSide(record, side),
+    name: nameForSide(record, side) || SEAT_LABELS[side],
+    label: solo ? `Seat ${index + 1}` : SEAT_LABELS[side],
+  }));
+}
+
 export const readyFieldForSide = (side) => `${SIDE_FIELD[side]}_ready`;
 export const readyForSide = (record, side) => !!record?.[readyFieldForSide(side)];
 export const readyCount = (record) => seatsOf(record).filter((seat) => seat.email && readyForSide(record, seat.side)).length;
