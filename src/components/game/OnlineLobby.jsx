@@ -1,4 +1,5 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+import { supabase } from '@/api/supabaseClient';
+import supabaseOnlineMatch from '@/game/supabaseOnlineMatch';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -22,7 +23,6 @@ import {
   leaveLobby,
   modeOf,
   parseState,
-  saveMatchState,
   seatsFilled,
   sideForSeat,
   sidesOfMatch,
@@ -97,11 +97,18 @@ export default function OnlineLobby({
     let cancelled = false;
     async function loadTournaments() {
       await ensureMaps();
-      const joined = await db.entities.TournamentEntry.filter({ user_email: user.email }, { limit: 100 });
-      const list = await Promise.all((joined?.items || []).map(async (entry) => {
-        try { return await db.entities.Tournament.get(entry.tournament_id); } catch { return null; }
-      }));
-      const available = list.filter((item) => item && ['open', 'live'].includes(item.status));
+      const { data: joined, error: entriesError } = await supabase
+        .from('tournament_entries').select('tournament_id')
+        .eq('user_email', user.email.toLowerCase()).limit(100);
+      if (entriesError) throw entriesError;
+      const ids = [...new Set((joined || []).map((entry) => entry.tournament_id).filter(Boolean))];
+      let available = [];
+      if (ids.length) {
+        const { data, error } = await supabase.from('tournaments').select('*')
+          .in('id', ids).in('status', ['open', 'live']);
+        if (error) throw error;
+        available = data || [];
+      }
       if (!cancelled) {
         setTournaments(available);
         if (initialTournamentId) {
@@ -121,42 +128,53 @@ export default function OnlineLobby({
   const tournamentMode = selectedTournament?.format === 'group_points' ? MODES.find(item => item.id === 'ffa') : MODES.find(item => item.id === selectedTournament?.mode) || MODES[0];
   const recordMap = record ? mapById(record.map || 'open') : null;
 
-  // Watch the lobby: enter as soon as a state exists, and the host opens the match once every seat is taken.
+  // Poll the authenticated match projection; raw match rows are never exposed to clients.
   useEffect(() => {
     if (!matchId) return undefined;
     let cancelled = false;
 
     const consider = async (rec) => {
-      if (cancelled || !rec || enteredRef.current) return;
+      if (cancelled || !rec) return;
       setRecord(rec);
       const saved = parseState(rec.game_state);
-      if (saved) {
+      if (saved?.turn && ['active', 'finished'].includes(rec.status)) {
+        if (enteredRef.current) return;
         enteredRef.current = true;
-        onEnterRef.current({ match: rec, state: saved });
+        onEnterRef.current({
+          match: { ...rec, __supabase: true, __supabaseSide: sideForSeat(rec, user?.email) },
+          state: saved,
+        });
         return;
       }
-      if (hosted && allPlayersReady(rec) && rec.status === 'waiting') {
+      if (hosted && allPlayersReady(rec) && rec.status === 'waiting' && !enteredRef.current) {
         try {
-          const starting = await db.entities.Match.update(rec.id, { status: 'starting' });
-          const state = buildOnlineGame(starting || rec);
-          await saveMatchState(rec.id, state);
-          enteredRef.current = true;
-          onEnterRef.current({ match: starting || rec, state });
-        } catch { /* A concurrent start is resolved by the saved game state update. */ }
+          const initialState = buildOnlineGame(rec);
+          const started = await supabaseOnlineMatch.startMatch(rec.id, initialState);
+          const state = parseState(started.game_state);
+          if (!cancelled && state) {
+            enteredRef.current = true;
+            onEnterRef.current({
+              match: { ...started, __supabase: true, __supabaseSide: 'player' },
+              state,
+            });
+          }
+        } catch (error) {
+          if (!cancelled) setError(error.message || 'Could not start the match.');
+        }
       }
     };
 
-    db.entities.Match.get(matchId).then(consider).catch(() => {});
-    const unsubscribe = db.entities.Match.subscribe((event) => {
-      if (event.type !== 'update' || event.data?.id !== matchId) return;
-      consider(event.data);
+    const refresh = () => supabaseOnlineMatch.getMatchState(matchId).then(consider).catch((err) => {
+      if (!cancelled) setError(err.message || 'Could not refresh the lobby.');
     });
+    refresh();
+    const timer = window.setInterval(refresh, 1600);
 
     return () => {
       cancelled = true;
-      unsubscribe();
+      window.clearInterval(timer);
     };
-  }, [matchId, hosted]);
+  }, [matchId, hosted, user?.email]);
 
   const joinByCode = useCallback(
     async (rawCode) => {
@@ -165,7 +183,7 @@ export default function OnlineLobby({
         return;
       }
       const clean = (rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (clean.length < 4) {
+      if (clean.length !== 5) {
         setError('Enter the 5-character lobby code');
         return;
       }
@@ -180,8 +198,9 @@ export default function OnlineLobby({
 
         const seated = sideForSeat(found, user.email);
         if (seated) {
+          const current = await supabaseOnlineMatch.getMatchState(found.id);
           setSpectator(false);
-          setRecord(found);
+          setRecord(current);
           setPhase('waiting');
           return;
         }
@@ -198,7 +217,7 @@ export default function OnlineLobby({
 
         // Every seat is taken or the match is under way: watch from the sidelines.
         const watching = await addSpectator(found, user);
-        setSpectator(true);
+        setSpectator(!sideForSeat(watching, user.email));
         setRecord(watching || found);
         setPhase('waiting');
       } catch (err) {

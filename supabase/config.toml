@@ -60,3 +60,6 @@ verify_jwt = true
 
 [functions.admin-developer-tools]
 verify_jwt = true
+
+[functions.record-online-multimode-result]
+verify_jwt = true

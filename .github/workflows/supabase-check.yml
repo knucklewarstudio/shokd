@@ -79,6 +79,7 @@ jobs:
           deno check supabase/functions/admin-accounts/index.ts
           deno check supabase/functions/record-tournament-result/index.ts
           deno check supabase/functions/record-online-duel-result/index.ts
+          deno check supabase/functions/record-online-multimode-result/index.ts
           deno check supabase/functions/create-online-duel/index.ts
           deno check supabase/functions/join-online-duel/index.ts
           deno check supabase/functions/set-online-duel-ready/index.ts

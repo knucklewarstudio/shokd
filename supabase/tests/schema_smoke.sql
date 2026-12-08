@@ -276,3 +276,55 @@ begin
     raise exception 'anon must not execute the map-aware result RPC';
   end if;
 end $$;
+
+
+-- Multi-mode match RPCs must expose only authenticated, privacy-aware reads and
+-- keep result writes behind the service-role Edge Function.
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'matches'
+      and column_name = 'size' and data_type = 'integer'
+  ) then
+    raise exception 'matches.size must exist for multi-mode lobbies';
+  end if;
+
+  if position('tournament_id' in pg_get_functiondef('private.match_lobby_preview(public.matches)'::regprocedure)) = 0 then
+    raise exception 'Safe lobby previews must include tournament association';
+  end if;
+
+  if to_regprocedure('public.get_authenticated_match_state(uuid)') is null then
+    raise exception 'Authenticated multi-mode match state RPC is missing';
+  end if;
+  if not has_function_privilege('authenticated', 'public.get_authenticated_match_state(uuid)', 'EXECUTE') then
+    raise exception 'authenticated must execute the match state projection RPC';
+  end if;
+  if has_function_privilege('anon', 'public.get_authenticated_match_state(uuid)', 'EXECUTE') then
+    raise exception 'anon must not execute the match state projection RPC';
+  end if;
+
+  if to_regprocedure('public.record_online_multimode_match_result(uuid,uuid)') is null then
+    raise exception 'Multi-mode match result RPC is missing';
+  end if;
+  if not has_function_privilege('service_role', 'public.record_online_multimode_match_result(uuid,uuid)', 'EXECUTE') then
+    raise exception 'service_role must execute the multi-mode result RPC';
+  end if;
+  if has_function_privilege('authenticated', 'public.record_online_multimode_match_result(uuid,uuid)', 'EXECUTE') then
+    raise exception 'authenticated must not execute the privileged multi-mode result RPC';
+  end if;
+  if has_function_privilege('anon', 'public.record_online_multimode_match_result(uuid,uuid)', 'EXECUTE') then
+    raise exception 'anon must not execute the privileged multi-mode result RPC';
+  end if;
+
+
+  if has_function_privilege('authenticated', 'public.create_authenticated_match_lobby(text,text,text,integer,text,text,integer,text,jsonb,jsonb,uuid)', 'EXECUTE') then
+    raise exception 'authenticated must not execute raw match mutation RPCs';
+  end if;
+  if not has_function_privilege('authenticated', 'public.create_authenticated_match_lobby_safe(text,text,text,integer,text,text,integer,text,jsonb,jsonb,uuid)', 'EXECUTE') then
+    raise exception 'authenticated must execute the safe match creation wrapper';
+  end if;
+  if not has_function_privilege('authenticated', 'public.submit_authenticated_match_state_safe(uuid,bigint,jsonb)', 'EXECUTE') then
+    raise exception 'authenticated must execute the safe match state submission wrapper';
+  end if;
+end $$;
