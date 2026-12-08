@@ -26,7 +26,7 @@ export function mapById(id) {
 
 export function parseCells(raw) {
   try {
-    const parsed = JSON.parse(raw || '[]');
+    const parsed = Array.isArray(raw) ? raw : JSON.parse(raw || '[]');
     return Array.isArray(parsed) ? parsed : [];
   } catch (err) {
     return [];
