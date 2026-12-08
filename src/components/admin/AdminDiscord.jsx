@@ -1,8 +1,6 @@
-import db from '@/api/base44Client';
 import supabase from '@/api/supabaseClient';
 import { useCallback, useEffect, useState } from 'react';
 
-import { CARD_LIBRARY } from '@/game/cards';
 
 const CARD = 'rounded-2xl border border-border/70 bg-card/40 p-5';
 const ENDPOINT = 'https://jquwwqggroxoluyexcuh.supabase.co/functions/v1/discord-interactions';
@@ -60,35 +58,6 @@ export default function AdminDiscord() {
     loadDiscordData();
   }, [loadDiscordData]);
 
-  async function syncCatalogue() {
-    setBusy(true);
-    setNote(null);
-    try {
-      const cards = CARD_LIBRARY.map((card) => ({
-        id: card.id,
-        name: card.name,
-        type: card.type,
-        cost: card.cost,
-        amp: card.amp ?? null,
-        cap: card.cap ?? null,
-        bonus: card.bonus ?? null,
-        props: card.props || [],
-        text: card.text || '',
-        set: card.set || 'core',
-        effect: card.effect || null,
-        amount: card.amount ?? null,
-        short: card.short || null,
-      }));
-      // Card catalogue content is still served by the legacy Base44 content function.
-      const response = await db.functions.invoke('syncCardCatalog', { cards });
-      setNote(`${response.data.synced} cards synced to the bot.`);
-    } catch (err) {
-      console.error('Discord card catalogue sync failed:', err);
-      setNote(err.message || 'Card catalogue sync failed. Check the legacy content function logs.');
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function syncCommands() {
     setBusy(true);
@@ -130,14 +99,6 @@ export default function AdminDiscord() {
             className="rounded-full bg-primary px-4 py-2 font-heading text-[12px] font-medium text-primary-foreground transition-all hover:brightness-110 disabled:opacity-50"
           >
             Register slash commands
-          </button>
-          <button
-            type="button"
-            onClick={syncCatalogue}
-            disabled={busy}
-            className="rounded-full border border-border px-4 py-2 font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground disabled:opacity-50"
-          >
-            Sync card catalogue
           </button>
           <button
             type="button"
