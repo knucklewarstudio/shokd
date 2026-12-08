@@ -29,6 +29,7 @@ import { SCENARIO_LABELS } from '@/game/scenarios';
 import { deckToCardList, loadDeck } from '@/game/deckStore';
 import { loadPrefs, savePrefs } from '@/game/matchPrefs';
 import { emailForSide, nameForSide, namesOf, parseState, saveMatchState, sideForSeat } from '@/game/online';
+import { saveMatchState as saveLegacyMatchState } from '@/game/legacyOnline';
 import { fetchProfile, recordMatchResult, recordResult } from '@/game/profile';
 import { loadActiveDeck } from '@/game/deckApi';
 import { useAuth } from '@/lib/AuthContext';
@@ -43,8 +44,8 @@ import PauseMenu from '@/components/game/PauseMenu';
 import GameOverOverlay from '@/components/game/GameOverOverlay';
 import MatchSetup from '@/components/game/MatchSetup';
 import OnlineLobby from '@/components/game/OnlineLobby';
-import SupabaseOnlineLobby from '@/components/game/SupabaseOnlineLobby';
-import supabaseOnlineDuel from '@/game/supabaseOnlineDuel';
+import LegacyOnlineLobby from '@/components/game/LegacyOnlineLobby';
+import supabaseOnlineMatch from '@/game/supabaseOnlineMatch';
 import MatchChat from '@/components/game/MatchChat';
 import TargetCard from '@/components/game/TargetCard';
 import ControllerHint from '@/components/game/ControllerHint';
@@ -119,7 +120,7 @@ export default function Play() {
   // A Supabase session enables the server-authoritative duel path independently of legacy Base44 auth.
   useEffect(() => {
     let active = true;
-    supabaseOnlineDuel.getUser().then((next) => { if (active) setSupabaseUser(next); }).catch(() => { if (active) setSupabaseUser(null); });
+    supabaseOnlineMatch.getUser().then((next) => { if (active) setSupabaseUser(next); }).catch(() => { if (active) setSupabaseUser(null); });
     return () => { active = false; };
   }, []);
 
@@ -168,35 +169,47 @@ export default function Play() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, online, paused]);
 
-  // Online lobby bots are stepped by the host only, then their state is broadcast.
+  // Online lobby bots are stepped by the host only, then their state is submitted atomically.
   useEffect(() => {
     if (!online || match?.host_email !== user?.email || state.winner || !aiSides.includes(state.turn)) return undefined;
     const timer = setTimeout(() => {
       const next = applyAction(state, { type: 'BOT_STEP' });
       if (next === state) return;
-      next.seq = (state.seq || 0) + 1;
-      setOnlineState(next);
-      saveMatchState(match.id, next, next.winner ? emailForSide(match, next.winner) : null).catch(() => {});
+      if (match.__supabase) {
+        setOnlineState(next);
+        saveMatchState(match.id, next)
+          .then((saved) => {
+            const savedState = parseState(saved?.game_state);
+            if (savedState) setOnlineState(savedState);
+            if (saved) setMatch({ ...saved, __supabase: true, __supabaseSide: 'player' });
+          })
+          .catch((error) => console.error('Online bot turn failed:', error));
+      } else {
+        next.seq = (state.seq || 0) + 1;
+        setOnlineState(next);
+        saveLegacyMatchState(match.id, next, next.winner ? emailForSide(match, next.winner) : null).catch(() => {});
+      }
     }, 470);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, online, match?.id, match?.host_email, user?.email]);
+  }, [state, online, match?.id, match?.host_email, match?.__supabase, user?.email]);
 
-  // Supabase matches are polled through player-specific projections; raw match rows are not client-readable.
+  // Supabase matches are polled through the privacy-aware authenticated state RPC.
   useEffect(() => {
     if (!online || !match?.__supabase || state.winner) return undefined;
     let cancelled = false;
     const refresh = async () => {
       try {
-        const result = await supabaseOnlineDuel.getMatch(match.id);
-        if (cancelled || !result?.state) return;
-        setMatch({ ...result.match, __supabase: true, __supabaseSide: result.side });
-        setOnlineState((current) => (result.state.seq >= (current?.seq || 0) ? result.state : current));
-      } catch (error) { console.error('Refresh online duel failed:', error); }
+        const result = await supabaseOnlineMatch.getMatchState(match.id);
+        const incoming = parseState(result?.game_state);
+        if (cancelled || !incoming) return;
+        setMatch({ ...result, __supabase: true, __supabaseSide: sideForSeat(result, user?.email) });
+        setOnlineState((current) => (incoming.seq >= (current?.seq || 0) ? incoming : current));
+      } catch (error) { console.error('Refresh online match failed:', error); }
     };
     const timer = setInterval(refresh, 1600);
     return () => { cancelled = true; clearInterval(timer); };
-  }, [online, match?.id, match?.__supabase, state.winner]);
+  }, [online, match?.id, match?.__supabase, state.winner, user?.email]);
 
   // Opponent's moves in a legacy Base44 online match.
   useEffect(() => {
@@ -218,7 +231,7 @@ export default function Play() {
     if (!state.winner || statsRef.current) return;
     if (online && match?.__supabase) {
       statsRef.current = true;
-      supabaseOnlineDuel.getMatch(match.id).catch((error) => console.error('Retry online duel result recording failed:', error));
+      supabaseOnlineMatch.recordFinishedResult(match.id).catch((error) => console.error('Retry online match result recording failed:', error));
       return;
     }
     if (!isAuthenticated) return;
@@ -295,20 +308,22 @@ export default function Play() {
       if (online && match?.__supabase) {
         if (onlineActionRef.current) return;
         onlineActionRef.current = true;
-        supabaseOnlineDuel.submitAction(match.id, action, Number(state.seq || 0))
-          .then((result) => {
-            if (result?.state) {
-              setMatch({ ...result.match, __supabase: true, __supabaseSide: result.side });
-              setOnlineState(result.state);
-            }
+        setOnlineState(next);
+        saveMatchState(match.id, next)
+          .then((saved) => {
+            const savedState = parseState(saved?.game_state);
+            if (savedState) setOnlineState(savedState);
+            if (saved) setMatch({ ...saved, __supabase: true, __supabaseSide: sideForSeat(saved, user?.email) });
           })
           .catch(async (error) => {
             playSfx('error');
-            console.error('Online duel action failed:', error);
+            console.error('Online match action failed:', error);
             try {
-              const latest = await supabaseOnlineDuel.getMatch(match.id);
-              if (latest?.state) setOnlineState(latest.state);
-            } catch (refreshError) { console.error('Could not refresh online duel:', refreshError); }
+              const latest = await supabaseOnlineMatch.getMatchState(match.id);
+              const latestState = parseState(latest?.game_state);
+              if (latestState) setOnlineState(latestState);
+              setMatch({ ...latest, __supabase: true, __supabaseSide: sideForSeat(latest, user?.email) });
+            } catch (refreshError) { console.error('Could not refresh online match:', refreshError); }
           })
           .finally(() => { onlineActionRef.current = false; });
         return;
@@ -317,7 +332,7 @@ export default function Play() {
         next.seq = (state.seq || 0) + 1;
         setOnlineState(next);
         const winnerEmail = next.winner ? emailForSide(match, next.winner) : null;
-        saveMatchState(match.id, next, winnerEmail).catch(() => {});
+        saveLegacyMatchState(match.id, next, winnerEmail).catch(() => {});
         return;
       }
       dispatchLocal(action);
@@ -721,16 +736,19 @@ export default function Play() {
       <div className="min-h-screen bg-background">
         <AudioManager track="lobby" />
         {supabaseUser ? (
-          <SupabaseOnlineLobby
+          <OnlineLobby
+            user={supabaseUser}
             deckList={deckList}
             scenario={prefs.scenario}
             variant={prefs.variant}
+            players={prefs.players}
             map={prefs.map}
             initialCode={lobbyCode || ''}
+            initialTournamentId={tournamentId}
             onEnter={enterMatch}
             onCancel={toSetup}
           />
-        ) : <OnlineLobby
+        ) : <LegacyOnlineLobby
           user={user}
           deckList={deckList}
           scenario={prefs.scenario}
@@ -923,7 +941,7 @@ export default function Play() {
               <TargetCard state={state} side={railOwner} />
             )}
             <LogPanel log={state.log} />
-            {online && !match.__supabase && <MatchChat matchId={match.id} user={user} />}
+            {online && <MatchChat matchId={match.id} user={user} />}
           </div>
         </div>
       </div>
