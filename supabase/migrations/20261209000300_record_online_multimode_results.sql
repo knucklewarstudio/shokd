@@ -171,7 +171,7 @@ BEGIN
 
     INSERT INTO public.match_results (
       legacy_id, player_email, player_name, opponent_email, opponent_name,
-      teammate_emails, won, mode, variant, scenario, difficulty, turns, units_destroyed
+      teammate_emails, won, mode, variant, scenario, difficulty, turns, units_destroyed, map_id
     ) VALUES (
       v_ledger_key,
       v_email,
@@ -185,7 +185,8 @@ BEGIN
       v_match.scenario,
       v_difficulty,
       greatest(coalesce(v_match.turn_number, 0), 0),
-      v_units
+      v_units,
+      CASE WHEN coalesce(v_match.map, 'open') = 'open' THEN NULL ELSE v_match.map END
     )
     ON CONFLICT (legacy_id) DO NOTHING
     RETURNING id INTO v_result_id;
