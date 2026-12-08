@@ -102,7 +102,7 @@ export default function Play() {
   const spectating = online && !mySide;
   const canUseOnline = isAuthenticated || !!supabaseUser;
   const requestedLobbyMode = lobbyPreview?.mode || lobbyModeParam || (['teams', 'assassins', 'ffa'].includes(prefs.variant) ? prefs.variant : 'duel');
-  const useMultiModeLobby = !!tournamentId || ['teams', 'assassins', 'ffa'].includes(requestedLobbyMode);
+  const useMultiModeLobby = !!tournamentId || !!lobbyPreview?.tournament_id || ['teams', 'assassins', 'ffa'].includes(requestedLobbyMode);
   const homeSide = online ? mySide || 'player' : 'player';
   const allySides = alliesOf(state, homeSide);
   const enemySides = enemiesOf(state, homeSide);
@@ -267,6 +267,7 @@ export default function Play() {
   useEffect(() => {
     if (!state.winner || statsRef.current) return;
     if (online && match?.__supabase) {
+      if (!mySide) return;
       statsRef.current = true;
       const record = match.__serverAuthority
         ? supabaseOnlineDuel.getMatch(match.id)
