@@ -1,4 +1,4 @@
-import db from '@/api/base44Client';
+import { supabase } from '@/api/supabaseClient';
 import { registerCards } from './cards';
 import { behaviourOf, ensureProperties, propertyEffectOf, propertyText } from './properties';
 
@@ -18,8 +18,8 @@ const cardNameKey = (value) => String(value || '').toLowerCase().replace(/[^a-z0
 
 export function cardsOf(record) {
   try {
-    const parsed = JSON.parse(record?.cards || '[]');
-    const list = Array.isArray(parsed) ? parsed : [];
+    const parsed = record?.cards;
+    const list = Array.isArray(parsed) ? [...parsed] : typeof parsed === 'string' ? JSON.parse(parsed || '[]') : [];
     if (slugify(record?.key) === 'tothestars') {
       if (!list.some((card) => cardNameKey(card?.name) === 'divertpower')) {
         list.push({
@@ -172,17 +172,17 @@ export function setLabel(set) {
 /** Loads every custom set and registers its cards in the live catalogue. */
 export async function ensureCardSets() {
   if (!loading) {
-    loading = ensureProperties().then(() => db.entities.CardSet.filter({}, { sort: '-created_date', limit: 100 })
-      .then((page) => {
-        sets = page?.items || [];
+    loading = ensureProperties().then(async () => {
+      const { data, error } = await supabase.from('card_sets').select('*').order('created_at', { ascending: false }).limit(100);
+      if (error) throw error;
+      sets = data || [];
         // A set that is neither on sale nor in the collector pool stays out of the live catalogue.
         sets.filter((record) => record.is_active || record.in_collector_pool).forEach((record) => registerCards(defsFor(record)));
-        return sets;
-      })
-      .catch(() => {
-        sets = [];
-        return [];
-      }));
+      return sets;
+    }).catch(() => {
+      sets = [];
+      return [];
+    });
   }
   return loading;
 }
