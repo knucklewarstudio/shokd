@@ -1,4 +1,4 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+import { supabase } from '@/api/supabaseClient';
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -34,29 +34,31 @@ export default function History() {
     let cancelled = false;
     setLoading(true);
 
-    Promise.all([
-      db.entities.MatchResult.count({ player_email: user.email }),
-      db.entities.MatchResult.count({ player_email: user.email, won: true }),
-      db.entities.MatchResult.aggregate({
-        query: { player_email: user.email },
-        sum: ['units_destroyed'],
-      }),
-      db.entities.MatchResult.filter(
-        { player_email: user.email, ...filterQuery(filter) },
-        { sort: '-created_date', limit: PAGE_SIZE }
-      ),
-    ])
-      .then(([games, wins, agg, page]) => {
-        if (cancelled) return;
-        setStats({
-          games,
-          wins,
-          destroyed: agg?.rows?.[0]?.sum_units_destroyed || 0,
-        });
-        setRows(page?.items || []);
-        setCursor(page?.next_cursor || null);
-        setHasMore(!!page?.has_more);
-      })
+    (async () => {
+      const [summaryResult, pageResult] = await Promise.all([
+        supabase.rpc('get_my_match_history_summary'),
+        (() => {
+          let query = supabase.from('match_results').select('*', { count: 'exact' })
+            .eq('player_email', user.email.toLowerCase())
+            .order('created_at', { ascending: false }).range(0, PAGE_SIZE - 1);
+          if (filter === 'wins') query = query.eq('won', true);
+          if (filter === 'losses') query = query.eq('won', false);
+          return query;
+        })(),
+      ]);
+      if (summaryResult.error) throw summaryResult.error;
+      if (pageResult.error) throw pageResult.error;
+      if (cancelled) return;
+      const summary = summaryResult.data?.[0] || {};
+      setStats({
+        games: Number(summary.total_games) || 0,
+        wins: Number(summary.total_wins) || 0,
+        destroyed: Number(summary.total_units_destroyed) || 0,
+      });
+      setRows(pageResult.data || []);
+      setCursor(PAGE_SIZE);
+      setHasMore((pageResult.count || 0) > PAGE_SIZE);
+    })()
       .catch(() => {})
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -68,16 +70,19 @@ export default function History() {
   }, [user, filter]);
 
   async function loadMore() {
-    if (!cursor || !user?.email) return;
+    if (cursor === null || !user?.email) return;
     setMore(true);
     try {
-      const page = await db.entities.MatchResult.filter(
-        { player_email: user.email, ...filterQuery(filter) },
-        { sort: '-created_date', limit: PAGE_SIZE, cursor }
-      );
-      setRows((current) => [...current, ...(page?.items || [])]);
-      setCursor(page?.next_cursor || null);
-      setHasMore(!!page?.has_more);
+      let query = supabase.from('match_results').select('*')
+        .eq('player_email', user.email.toLowerCase())
+        .order('created_at', { ascending: false }).range(cursor, cursor + PAGE_SIZE - 1);
+      if (filter === 'wins') query = query.eq('won', true);
+      if (filter === 'losses') query = query.eq('won', false);
+      const { data, error } = await query;
+      if (error) throw error;
+      setRows((current) => [...current, ...(data || [])]);
+      setCursor((current) => current + PAGE_SIZE);
+      setHasMore((data || []).length === PAGE_SIZE);
     } finally {
       setMore(false);
     }
