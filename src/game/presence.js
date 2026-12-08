@@ -19,14 +19,15 @@ export async function touchPresence(user, recordId) {
     display_name: user.display_name || user.full_name || user.email.split('@')[0],
   };
   if (user.id) {
-    if (recordId) {
+    const isUuid = typeof recordId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(recordId);
+    if (isUuid) {
       const { error } = await supabase.from('player_presence').update(patch)
         .eq('id', recordId).eq('owner_id', user.id);
       if (error) throw error;
       return recordId;
     }
     const { data: existing, error: readError } = await supabase.from('player_presence')
-      .select('id').eq('owner_id', user.id).maybeSingle();
+      .select('id').eq('owner_id', user.id).order('updated_at', { ascending: false }).limit(1).maybeSingle();
     if (readError) throw readError;
     if (existing?.id) {
       const { error } = await supabase.from('player_presence').update(patch)
