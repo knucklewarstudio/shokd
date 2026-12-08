@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/lib/AuthContext';
-import supabaseOnlineDuel from '@/game/supabaseOnlineDuel';
+import supabaseOnlineMatch from '@/game/supabaseOnlineMatch';
 import OpenGameRow from '@/components/game/OpenGameRow';
 import MobileHeader from '@/components/MobileHeader';
 import PullToRefresh from '@/components/PullToRefresh';
@@ -23,7 +23,7 @@ export default function Matches() {
       setError('');
       return;
     }
-    const matches = await supabaseOnlineDuel.listOpenLobbies();
+    const matches = await supabaseOnlineMatch.listOpenLobbies();
     setRows(matches);
     setError('');
   }, [isAuthenticated]);
@@ -76,7 +76,7 @@ export default function Matches() {
             <p className="bcp-tag">Online play</p>
             <h1 className="bcp-title mt-3">Open games</h1>
             <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
-              Browse Supabase-hosted 1v1 Classic and Control lobbies. Lists refresh automatically.
+              Browse Supabase-hosted Duel, Teams, Assassins, and Free-for-all lobbies. Lists refresh automatically.
             </p>
 
             <div className="mt-4">
@@ -102,7 +102,7 @@ export default function Matches() {
                 ))
               ) : (
                 <p className="py-6 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                  No open duels waiting right now
+                  No open games waiting right now
                 </p>
               )}
             </div>
