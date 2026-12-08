@@ -21,11 +21,16 @@ export function deckFromRecord(record) {
   try {
     const raw = record?.cards;
     const parsed = typeof raw === 'string' ? JSON.parse(raw || '{}') : raw;
-    return sanitizeDeck(parsed);
+    const object = Array.isArray(parsed)
+      ? Object.fromEntries(parsed.filter((entry) => Array.isArray(entry) && entry.length >= 2))
+      : parsed;
+    return sanitizeDeck(object);
   } catch (err) {
     return {};
   }
 }
+
+const deckForSupabase = (deck) => Object.entries(sanitizeDeck(deck));
 
 export async function listDecks(user) {
   if (!user?.email) return [];
@@ -60,31 +65,37 @@ export async function clearActive(user) {
 export async function createDeck(user, name, deck) {
   if (!user?.email) throw new Error('Sign in before saving a deck.');
   await clearActive(user);
+  const cleanDeck = sanitizeDeck(deck);
   const payload = {
     owner_email: user.email.toLowerCase(),
     name: name || 'My deck',
-    cards: sanitizeDeck(deck),
     is_active: true,
   };
   if (isSupabaseUser(user)) {
-    const { data, error } = await supabase.from('decks').insert(payload).select().single();
+    const { data, error } = await supabase.from('decks').insert({
+      ...payload,
+      cards: deckForSupabase(cleanDeck),
+    }).select().single();
     if (error) throw error;
     return data;
   }
-  return db.entities.Deck.create({ ...payload, cards: JSON.stringify(payload.cards) });
+  return db.entities.Deck.create({ ...payload, cards: JSON.stringify(cleanDeck) });
 }
 
 export async function updateDeck(user, id, { name, deck }) {
-  const patch = { cards: sanitizeDeck(deck), is_active: true };
+  const cleanDeck = sanitizeDeck(deck);
+  const patch = { is_active: true };
   if (name) patch.name = name;
   await clearActive(user);
   if (isSupabaseUser(user)) {
-    const { data, error } = await supabase.from('decks').update(patch)
-      .eq('id', id).eq('owner_email', user.email.toLowerCase()).select().single();
+    const { data, error } = await supabase.from('decks').update({
+      ...patch,
+      cards: deckForSupabase(cleanDeck),
+    }).eq('id', id).eq('owner_email', user.email.toLowerCase()).select().single();
     if (error) throw error;
     return data;
   }
-  return db.entities.Deck.update(id, { ...patch, cards: JSON.stringify(patch.cards) });
+  return db.entities.Deck.update(id, { ...patch, cards: JSON.stringify(cleanDeck) });
 }
 
 export async function deleteDeck(id, user) {
