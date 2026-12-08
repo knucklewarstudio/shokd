@@ -148,7 +148,7 @@ export default function Play() {
       .catch((error) => { if (active) console.error('Could not resolve shared lobby code:', error); })
       .finally(() => { if (active) setLobbyLookupDone(true); });
     return () => { active = false; };
-  }, [supabaseUser?.id, lobbyCode, lobbyModeParam]);
+  }, [supabaseUser?.id, lobbyCode]);
 
   // Account preferences set the defaults on the New match screen.
   useEffect(() => {
