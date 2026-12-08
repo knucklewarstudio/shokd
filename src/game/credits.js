@@ -76,8 +76,7 @@ export async function openPack(user, pack) {
   }
 
   const { error } = await supabase.rpc('purchase_player_pack', {
-    p_cost: pack.cost,
-    p_card_set: pack.set || 'core',
+    p_pack_id: pack.id,
     p_card_ids: picks,
   });
   if (error) throw error;
