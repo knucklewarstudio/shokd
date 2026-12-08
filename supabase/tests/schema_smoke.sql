@@ -116,6 +116,9 @@ begin
   if not has_table_privilege('authenticated', 'public.profiles', 'SELECT') then
     raise exception 'authenticated must be able to query profiles; RLS scopes visible rows';
   end if;
+  if not has_table_privilege('service_role', 'public.profiles', 'SELECT') then
+    raise exception 'service_role must be able to query profiles for admin account operations';
+  end if;
   if has_table_privilege('anon', 'public.profiles', 'SELECT') then
     raise exception 'anon must not read profiles';
   end if;
