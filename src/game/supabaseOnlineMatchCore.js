@@ -51,6 +51,20 @@ export function createSupabaseOnlineMatch(client) {
     if (invokeError) throw invokeError;
   }
 
+  async function recordFinishedResult(matchId) {
+    const id = validMatchId(matchId);
+    const match = await readMatch(id);
+    if (match.status !== 'finished') return { recorded: false, reason: 'match_not_finished' };
+    if (!client?.functions?.invoke) throw new TypeError('Supabase Edge Functions support is required to record match results.');
+    const functionName = match.mode === 'duel' && match.game_state?.serverAuthority === 'supabase-v1'
+      ? 'record-online-duel-result'
+      : 'record-online-multimode-result';
+    const { data, error } = await client.functions.invoke(functionName, { body: { matchId: id } });
+    if (error) throw error;
+    await maybeRecordTournamentResult(match);
+    return data || { recorded: false };
+  }
+
   return {
     async getUser() {
       return requireUser();
@@ -60,8 +74,12 @@ export function createSupabaseOnlineMatch(client) {
       return readMatch(matchId);
     },
 
+    async recordFinishedResult(matchId) {
+      return recordFinishedResult(matchId);
+    },
+
     async getLobbyByCode(rawCode) {
-      const user = await requireUser();
+      await requireUser();
       const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (code.length !== 5) throw new TypeError('A five-character lobby code is required.');
       const { data, error } = await client.rpc('get_match_lobby_preview', { p_code: code });
@@ -202,7 +220,11 @@ export function createSupabaseOnlineMatch(client) {
       });
       if (error) throw error;
       const match = await readMatch(id);
-      if (match.status === 'finished') await maybeRecordTournamentResult(match);
+      if (match.status === 'finished') {
+        try { await recordFinishedResult(id); } catch (resultError) {
+          console.error('Could not record completed online match results:', resultError);
+        }
+      }
       return match;
     },
   };
