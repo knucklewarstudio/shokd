@@ -1,4 +1,4 @@
-import db from '@/api/base44Client';
+import supabase from '@/api/supabaseClient';
 import { useCallback, useEffect, useState } from 'react';
 
 import { ExternalLink, GitPullRequest, Loader2, RefreshCw } from 'lucide-react';
@@ -36,9 +36,10 @@ export default function AdminPulls() {
     setLoading(true);
     setError('');
     try {
-      const res = await db.functions.invoke('githubPulls', { repo, action: 'list', state: filter });
-      if (res.data?.error) throw new Error(res.data.error);
-      setPulls(res.data?.pulls || []);
+      const { data, error: invokeError } = await supabase.functions.invoke('admin-developer-tools', { body: { action: 'githubPulls', repo, operation: 'list', state: filter } });
+      if (invokeError) throw invokeError;
+      if (data?.error) throw new Error(data.error);
+      setPulls(data?.pulls || []);
     } catch (err) {
       setPulls([]);
       setError(err?.response?.data?.error || err?.message || 'Could not load pull requests');
@@ -82,8 +83,9 @@ export default function AdminPulls() {
     setBusy(number);
     setError('');
     try {
-      const res = await db.functions.invoke('githubPulls', { repo, action, number, method });
-      if (res.data?.error) throw new Error(res.data.error);
+      const { data, error: invokeError } = await supabase.functions.invoke('admin-developer-tools', { body: { action: 'githubPulls', repo, operation: action, number, method } });
+      if (invokeError) throw invokeError;
+      if (data?.error) throw new Error(data.error);
       setConfirming(0);
       await load();
     } catch (err) {
