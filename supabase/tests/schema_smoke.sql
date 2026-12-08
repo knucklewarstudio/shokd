@@ -113,6 +113,12 @@ begin
   ) then
     raise exception 'Authenticated players must retain presence reads';
   end if;
+  if not has_table_privilege('authenticated', 'public.profiles', 'SELECT') then
+    raise exception 'authenticated must be able to query profiles; RLS scopes visible rows';
+  end if;
+  if has_table_privilege('anon', 'public.profiles', 'SELECT') then
+    raise exception 'anon must not read profiles';
+  end if;
   if has_table_privilege('anon', 'public.matches', 'SELECT')
      or has_table_privilege('authenticated', 'public.matches', 'SELECT') then
     raise exception 'Raw matches rows must not be selectable by browser roles because game_state contains hidden cards';
