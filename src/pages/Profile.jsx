@@ -18,6 +18,7 @@ const CARD = 'bcp-panel p-5';
 
 export default function Profile() {
   const { user, logout } = useAuth();
+  const isDeveloper = user?.email?.toLowerCase() === 'wesleyofthedude@outlook.com';
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(null);
@@ -81,7 +82,7 @@ export default function Profile() {
             SHOKD
           </Link>
           <div className="flex items-center gap-2">
-            {user?.role === 'admin' && (
+            {isDeveloper && (
               <Link
                 to="/admin"
                 className="bcp-chip"
@@ -123,7 +124,7 @@ export default function Profile() {
             <h1 className="bcp-title">
               {profile?.display_name || user?.full_name || 'Player'}
             </h1>
-            {user?.role === 'admin' && (
+            {isDeveloper && (
               <span className="rounded-full border border-primary/40 bg-primary/[0.08] px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-primary">
                 Developer
               </span>
