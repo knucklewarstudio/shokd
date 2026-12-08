@@ -152,7 +152,7 @@ const BOT_EMAIL = (side) => 'shokd-bot:' + side;
 const isBotSeat = (record, side) => emailForSide(record, side) === BOT_EMAIL(side);
 /** Host adds a bot to the first empty seat in a waiting lobby. */
 export async function addBotToLobby(record, user) {
-  if (!record?.id || record.status !== 'waiting' || record.host_email !== user?.email) return record;
+  if (!record?.id || record.status !== 'waiting' || record.host_email !== user?.email || record.tournament_id) return record;
   const side = openSeat(record);
   if (!side) return record;
   return supabaseOnlineMatch.manageBot(record, 'add', side);
