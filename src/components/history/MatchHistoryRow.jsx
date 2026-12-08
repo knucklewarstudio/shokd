@@ -6,8 +6,9 @@ const VARIANT_LABEL = { classic: 'Classic', control: 'Control', teams: '2v2', as
 
 /** One finished match on the history list. */
 export default function MatchHistoryRow({ record }) {
-  const when = record.created_date
-    ? formatDistanceToNow(new Date(record.created_date), { addSuffix: true })
+  const createdAt = record.created_at || record.created_date;
+  const when = createdAt
+    ? formatDistanceToNow(new Date(createdAt), { addSuffix: true })
     : '';
 
   return (
