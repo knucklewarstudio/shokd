@@ -1,3 +1,9 @@
+-- The original matches table predates the configurable board-size field.
+-- Add it before compiling RPCs that read or write matches.size.
+ALTER TABLE public.matches
+  ADD COLUMN IF NOT EXISTS size integer NOT NULL DEFAULT 9
+  CHECK (size IN (7, 9, 11, 13));
+
 -- Restore the complete multi-mode match RPC backend from the live Supabase schema.
 -- Supports Duel, Teams 2v2, Assassins, and Free-for-all.
 -- This migration only restores schema/function definitions; it does not touch player data,
