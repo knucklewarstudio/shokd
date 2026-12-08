@@ -1,4 +1,4 @@
-import db from '@/api/base44Client';
+import { supabase } from '@/api/supabaseClient';
 import { useEffect, useState } from 'react';
 
 import PropertyEditor from '@/components/admin/PropertyEditor';
@@ -20,8 +20,9 @@ export default function AdminProperties() {
   const [loading, setLoading] = useState(true);
 
   async function reload() {
-    const page = await db.entities.CardProperty.filter({}, { sort: '-created_date', limit: 200 });
-    const list = page?.items || [];
+    const { data, error } = await supabase.from('card_properties').select('*').order('created_at', { ascending: false }).limit(200);
+    if (error) throw error;
+    const list = data || [];
     setRows(list);
     return list;
   }
@@ -60,9 +61,11 @@ export default function AdminProperties() {
         target: hasMechanic ? draft.target : '',
         is_active: !!draft.is_active,
       };
-      const saved = draft.id
-        ? await db.entities.CardProperty.update(draft.id, payload)
-        : await db.entities.CardProperty.create(payload);
+      const result = draft.id
+        ? await supabase.from('card_properties').update(payload).eq('id', draft.id).select().single()
+        : await supabase.from('card_properties').insert(payload).select().single();
+      if (result.error) throw result.error;
+      const saved = result.data;
       await refreshProperties();
       await refreshCardSets();
       const list = await reload();
@@ -80,7 +83,8 @@ export default function AdminProperties() {
     setBusy(true);
     setError('');
     try {
-      await db.entities.CardProperty.delete(draft.id);
+      const { error: deleteError } = await supabase.from('card_properties').delete().eq('id', draft.id);
+      if (deleteError) throw deleteError;
       await refreshProperties();
       await refreshCardSets();
       await reload();
