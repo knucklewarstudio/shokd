@@ -97,7 +97,7 @@ export default function Play() {
 
   const online = stage === 'game' && !!match && !!onlineState;
   const state = online ? onlineState : localState;
-  const mySide = online ? match?.__supabaseSide || sideForSeat(match, user?.email) : null;
+  const mySide = online ? match?.__supabaseSide || sideForSeat(match, onlineEmail) : null;
   const spectating = online && !mySide;
   const canUseOnline = isAuthenticated || !!supabaseUser;
   const onlineEmail = supabaseUser?.email || user?.email;
@@ -748,6 +748,9 @@ export default function Play() {
     if (match?.id && mySide === 'player' && !match.__supabase) {
       db.entities.Match.update(match.id, { status: 'finished' }).catch(() => {});
     }
+    if (match?.id && match.__supabase && !match.__serverAuthority) {
+      supabaseOnlineMatch.leaveLobby(match, supabaseUser || user).catch((error) => console.error('Could not leave match:', error));
+    }
     statsRef.current = false;
     setMatch(null);
     setOnlineState(null);
@@ -1016,7 +1019,7 @@ export default function Play() {
               <TargetCard state={state} side={railOwner} />
             )}
             <LogPanel log={state.log} />
-            {online && <MatchChat matchId={match.id} user={user} />}
+            {online && <MatchChat matchId={match.id} user={supabaseUser || user} />}
           </div>
         </div>
       </div>
