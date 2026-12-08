@@ -1020,7 +1020,7 @@ export default function Play() {
               <TargetCard state={state} side={railOwner} />
             )}
             <LogPanel log={state.log} />
-            {online && <MatchChat matchId={match.id} user={supabaseUser || user} />}
+            {online && mySide && <MatchChat matchId={match.id} user={supabaseUser || user} />}
           </div>
         </div>
       </div>
