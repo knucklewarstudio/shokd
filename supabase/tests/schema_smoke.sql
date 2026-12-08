@@ -158,12 +158,12 @@ begin
   end if;
   if has_function_privilege('anon', 'public.claim_achievement_reward(text,text)', 'EXECUTE')
      or has_function_privilege('anon', 'public.purchase_player_pack(text)', 'EXECUTE')
-     or has_function_privilege('anon', 'public.open_player_crate(uuid,text)', 'EXECUTE') then
+     or has_function_privilege('anon', 'public.open_player_crate(uuid)', 'EXECUTE') then
     raise exception 'anon must not execute player wallet RPCs';
   end if;
   if not has_function_privilege('authenticated', 'public.claim_achievement_reward(text,text)', 'EXECUTE')
      or not has_function_privilege('authenticated', 'public.purchase_player_pack(text)', 'EXECUTE')
-     or not has_function_privilege('authenticated', 'public.open_player_crate(uuid,text)', 'EXECUTE') then
+     or not has_function_privilege('authenticated', 'public.open_player_crate(uuid)', 'EXECUTE') then
     raise exception 'authenticated must execute player wallet RPCs';
   end if;
   if has_function_privilege('anon', 'public.record_tournament_result(text,text)', 'EXECUTE') then
