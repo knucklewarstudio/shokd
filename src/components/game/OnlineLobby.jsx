@@ -183,7 +183,7 @@ export default function OnlineLobby({
         return;
       }
       const clean = (rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (clean.length < 4) {
+      if (clean.length !== 5) {
         setError('Enter the 5-character lobby code');
         return;
       }
