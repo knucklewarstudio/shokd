@@ -1,5 +1,7 @@
 import { supabase } from '@/api/supabaseClient';
 
+const db = globalThis.__B44_DB__ || { entities: new Proxy({}, { get: () => ({ filter: async () => ({ items: [] }) }) }) };
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -23,9 +25,19 @@ export default function LobbyInvitePanel({ record, user }) {
     let cancelled = false;
 
     (async () => {
-      const { data: rows, error } = await supabase.from('friendships').select('*')
-        .eq('user_email', user.email.toLowerCase()).order('created_at', { ascending: false }).limit(50);
-      if (error) throw error;
+      let rows = [];
+      if (user.id) {
+        const { data, error } = await supabase.from('friendships').select('*')
+          .eq('user_email', user.email.toLowerCase()).order('created_at', { ascending: false }).limit(50);
+        if (error) throw error;
+        rows = data || [];
+      } else {
+        const page = await db.entities.Friendship.filter(
+          { user_email: user.email },
+          { sort: '-created_date', limit: 50 }
+        );
+        rows = page.items || [];
+      }
       const [presenceMap, invitedEmails] = await Promise.all([
         loadPresence(rows.map((row) => row.friend_email)),
         loadInvitedEmails(user, record.id),
