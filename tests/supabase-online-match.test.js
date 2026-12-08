@@ -68,7 +68,7 @@ test('joins a seat and adds spectators only through their dedicated RPCs', async
   assert.equal(rpcCalls[0][1].p_match_id, MATCH_ID);
   assert.deepEqual(rpcCalls[0][1].p_deck, [['livewire', 3]]);
   assert.equal(rpcCalls[2][0], 'add_authenticated_match_spectator');
-  assert.equal(rpcCalls[4][0], 'get_authenticated_match_state');
+  assert.equal(rpcCalls[3][0], 'get_authenticated_match_state');
 });
 
 test('routes ready, FFA color, bot, and leave operations to validated RPCs', async () => {
