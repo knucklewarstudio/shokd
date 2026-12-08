@@ -162,10 +162,7 @@ begin
 end;
 $$;
 
-create or replace function public.open_player_crate(
-  p_claim_id uuid,
-  p_card_id text default null
-)
+create or replace function public.open_player_crate(p_claim_id uuid)
 returns jsonb
 language plpgsql
 security definer
@@ -174,10 +171,10 @@ as $$
 declare
   v_email text;
   v_claim public.achievement_claims%rowtype;
+  v_card_id text;
 begin
   select lower(u.email) into v_email
   from auth.users u where u.id = auth.uid();
-
   if v_email is null then
     raise exception using errcode = '42501', message = 'Authentication required';
   end if;
@@ -186,7 +183,6 @@ begin
   from public.achievement_claims
   where id = p_claim_id and owner_id = auth.uid()
   for update;
-
   if not found then
     raise exception using errcode = 'P0002', message = 'Crate not found';
   end if;
@@ -194,32 +190,43 @@ begin
     raise exception using errcode = '22023', message = 'Crate already opened';
   end if;
 
-  if p_card_id is not null then
-    if not exists (
-      select 1 from public.card_info ci
-      where ci.card_id = p_card_id and ci.set = v_claim.card_set
-    ) then
-      raise exception using errcode = '22023', message = 'Card does not belong to this crate';
-    end if;
+  select ci.card_id into v_card_id
+  from public.card_info ci
+  where ci.set = v_claim.card_set
+    and (
+      v_claim.card_set <> 'core'
+      or ci.card_id = any(array[
+        'fluxrunner','embercell','glazier','nullfield','ionarc',
+        'microcell','turbine','rallypoint','dampen'
+      ]::text[])
+      or exists (
+        select 1 from public.card_sets cs
+        where cs.key = ci.set and cs.in_collector_pool = true
+      )
+    )
+    and not exists (
+      select 1 from public.card_unlocks cu
+      where cu.owner_id = auth.uid() and cu.card_id = ci.card_id
+    )
+  order by random()
+  limit 1;
+
+  if v_card_id is not null then
     insert into public.card_unlocks (owner_id, user_email, card_id)
-    values (auth.uid(), v_email, p_card_id)
-    on conflict (user_email, card_id) do nothing;
-    if not found then
-      raise exception using errcode = '23505', message = 'Card is already unlocked';
-    end if;
+    values (auth.uid(), v_email, v_card_id);
   end if;
 
   update public.achievement_claims
-  set crate_opened = true, card_id = p_card_id
+  set crate_opened = true, card_id = v_card_id
   where id = p_claim_id;
 
-  return jsonb_build_object('card_id', p_card_id, 'crate_opened', true);
+  return jsonb_build_object('card_id', v_card_id, 'crate_opened', true);
 end;
 $$;
 
 revoke all on function public.claim_achievement_reward(text, text) from public, anon;
 revoke all on function public.purchase_player_pack(text) from public, anon;
-revoke all on function public.open_player_crate(uuid, text) from public, anon;
+revoke all on function public.open_player_crate(uuid) from public, anon;
 grant execute on function public.claim_achievement_reward(text, text) to authenticated;
 grant execute on function public.purchase_player_pack(integer, text, text[]) to authenticated;
 grant execute on function public.open_player_crate(uuid, text) to authenticated;
