@@ -32,8 +32,21 @@ export function createSupabaseOnlineDuel(client) {
       if (error) throw error;
       return data?.user || null;
     },
-    listOpenLobbies() {
-      return invoke('list-open-online-duels', {}).then((result) => result?.matches || []);
+    async listOpenLobbies() {
+      if (typeof client.rpc !== 'function') {
+        throw new TypeError('Supabase RPC support is required to browse open games.');
+      }
+      const { data: authData, error: authError } = await client.auth.getUser();
+      if (authError) throw authError;
+      if (!authData?.user) throw new Error('You must be signed in to browse open games.');
+
+      // Use the deployed, authenticated lobby projection instead of the
+      // undeployed legacy Edge Function and its incompatible duel schema.
+      const { data, error } = await client.rpc('list_open_match_lobby_previews');
+      if (error) throw error;
+      return (Array.isArray(data) ? data : []).filter((match) =>
+        match?.mode === 'duel' && ['classic', 'control'].includes(match.variant)
+      );
     },
     getMatchByCode(code) {
       if (typeof code !== 'string' || code.trim().length !== 5) throw new TypeError('A five-character lobby code is required.');

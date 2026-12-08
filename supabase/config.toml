@@ -11,7 +11,7 @@ major_version = 15
 port = 55432
 shadow_port = 55430
 
-[inbucket]
+[local_smtp]
 port = 55434
 smtp_port = 55435
 pop3_port = 55436
