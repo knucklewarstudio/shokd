@@ -72,10 +72,7 @@ begin
 end;
 $$;
 
-create or replace function public.purchase_player_pack(
-  p_pack_id text,
-  p_card_ids text[]
-)
+create or replace function public.purchase_player_pack(p_pack_id text)
 returns jsonb
 language plpgsql
 security definer
@@ -84,16 +81,14 @@ as $$
 declare
   v_email text;
   v_credits integer;
-  v_card_id text;
-  v_count integer := 0;
-  v_rows integer;
   v_cost integer;
   v_card_set text;
   v_pulls integer;
+  v_card_ids text[];
+  v_card_id text;
 begin
   select lower(u.email) into v_email
   from auth.users u where u.id = auth.uid();
-
   if v_email is null then
     raise exception using errcode = '42501', message = 'Authentication required';
   end if;
@@ -107,21 +102,13 @@ begin
     else
       if p_pack_id like 'set:%' then
         v_card_set := substring(p_pack_id from 5);
-        select crate_cost::integer, crate_pulls
-          into v_cost, v_pulls
-        from public.card_sets
-        where key = v_card_set and is_active = true;
+        select crate_cost::integer, crate_pulls into v_cost, v_pulls
+        from public.card_sets where key = v_card_set and is_active = true;
       end if;
   end case;
 
   if v_cost is null or v_card_set is null or v_pulls is null then
     raise exception using errcode = '22023', message = 'Unknown or inactive pack';
-  end if;
-  if p_card_ids is null or cardinality(p_card_ids) < 1 or cardinality(p_card_ids) > v_pulls then
-    raise exception using errcode = '22023', message = 'Invalid pack contents';
-  end if;
-  if (select count(distinct x) from unnest(p_card_ids) x) <> cardinality(p_card_ids) then
-    raise exception using errcode = '22023', message = 'Pack contains duplicate cards';
   end if;
 
   select credits into v_credits
@@ -133,34 +120,37 @@ begin
     raise exception using errcode = '22023', message = 'Not enough credits';
   end if;
 
-  foreach v_card_id in array p_card_ids loop
-    if not exists (
-      select 1 from public.card_info ci
-      where ci.card_id = v_card_id
-        and ci.set = v_card_set
-        and (
-          v_card_set <> 'core'
-          or ci.card_id = any(array[
-            'fluxrunner','embercell','glazier','nullfield','ionarc',
-            'microcell','turbine','rallypoint','dampen'
-          ]::text[])
-          or exists (
-            select 1 from public.card_sets cs
-            where cs.key = ci.set and cs.in_collector_pool = true
-          )
+  select array_agg(candidate.card_id) into v_card_ids
+  from (
+    select ci.card_id
+    from public.card_info ci
+    where ci.set = v_card_set
+      and (
+        v_card_set <> 'core'
+        or ci.card_id = any(array[
+          'fluxrunner','embercell','glazier','nullfield','ionarc',
+          'microcell','turbine','rallypoint','dampen'
+        ]::text[])
+        or exists (
+          select 1 from public.card_sets cs
+          where cs.key = ci.set and cs.in_collector_pool = true
         )
-    ) then
-      raise exception using errcode = '22023', message = 'Card is not part of this pack';
-    end if;
+      )
+      and not exists (
+        select 1 from public.card_unlocks cu
+        where cu.owner_id = auth.uid() and cu.card_id = ci.card_id
+      )
+    order by random()
+    limit v_pulls
+  ) candidate;
 
+  if coalesce(cardinality(v_card_ids), 0) = 0 then
+    raise exception using errcode = '22023', message = 'Every card in this set is already unlocked';
+  end if;
+
+  foreach v_card_id in array v_card_ids loop
     insert into public.card_unlocks (owner_id, user_email, card_id)
-    values (auth.uid(), v_email, v_card_id)
-    on conflict (user_email, card_id) do nothing;
-    get diagnostics v_rows = row_count;
-    if v_rows = 0 then
-      raise exception using errcode = '23505', message = 'Card is already unlocked';
-    end if;
-    v_count := v_count + 1;
+    values (auth.uid(), v_email, v_card_id);
   end loop;
 
   update public.profiles
@@ -168,7 +158,7 @@ begin
   where id = auth.uid()
   returning credits into v_credits;
 
-  return jsonb_build_object('credits', v_credits, 'card_ids', to_jsonb(p_card_ids), 'count', v_count);
+  return jsonb_build_object('credits', v_credits, 'card_ids', to_jsonb(v_card_ids), 'count', cardinality(v_card_ids));
 end;
 $$;
 
@@ -228,7 +218,7 @@ end;
 $$;
 
 revoke all on function public.claim_achievement_reward(text, text) from public, anon;
-revoke all on function public.purchase_player_pack(text, text[]) from public, anon;
+revoke all on function public.purchase_player_pack(text) from public, anon;
 revoke all on function public.open_player_crate(uuid, text) from public, anon;
 grant execute on function public.claim_achievement_reward(text, text) to authenticated;
 grant execute on function public.purchase_player_pack(integer, text, text[]) to authenticated;
