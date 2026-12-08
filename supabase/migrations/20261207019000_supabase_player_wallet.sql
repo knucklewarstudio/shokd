@@ -15,6 +15,7 @@ declare
   v_email text;
   v_claim public.achievement_claims%rowtype;
   v_credits integer;
+  v_expected_set text;
 begin
   select lower(u.email) into v_email
   from auth.users u where u.id = auth.uid();
@@ -22,11 +23,21 @@ begin
   if v_email is null then
     raise exception using errcode = '42501', message = 'Authentication required';
   end if;
-  if p_achievement_id is null or length(trim(p_achievement_id)) = 0 or length(p_achievement_id) > 100 then
+  if p_achievement_id not in (
+    'first_discharge','grid_veteran','live_wire','relay_runner','silent_contract',
+    'brownout','overclocked','duelist','deck_architect','connected_circuit',
+    'collector','scrap_heap','workshop_foreman','map_roamer','cartographer',
+    'starfarer','deep_space_explorer'
+  ) then
     raise exception using errcode = '22023', message = 'Invalid achievement';
   end if;
-  if p_card_set is null or length(p_card_set) > 80 then
-    raise exception using errcode = '22023', message = 'Invalid card set';
+  v_expected_set := case
+    when p_achievement_id in ('scrap_heap','workshop_foreman') then 'robots'
+    when p_achievement_id in ('starfarer','deep_space_explorer') then 'tothestars'
+    else 'core'
+  end;
+  if coalesce(nullif(p_card_set, ''), 'core') <> v_expected_set then
+    raise exception using errcode = '22023', message = 'Invalid achievement crate set';
   end if;
 
   insert into public.achievement_claims (owner_id, user_email, achievement_id, card_set, crate_opened)
