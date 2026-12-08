@@ -73,8 +73,7 @@ end;
 $$;
 
 create or replace function public.purchase_player_pack(
-  p_cost integer,
-  p_card_set text,
+  p_pack_id text,
   p_card_ids text[]
 )
 returns jsonb
@@ -87,7 +86,10 @@ declare
   v_credits integer;
   v_card_id text;
   v_count integer := 0;
-  v_expected integer;
+  v_rows integer;
+  v_cost integer;
+  v_card_set text;
+  v_pulls integer;
 begin
   select lower(u.email) into v_email
   from auth.users u where u.id = auth.uid();
@@ -95,13 +97,27 @@ begin
   if v_email is null then
     raise exception using errcode = '42501', message = 'Authentication required';
   end if;
-  if p_cost is null or p_cost < 0 or p_cost > 1000000 then
-    raise exception using errcode = '22023', message = 'Invalid pack cost';
+
+  case p_pack_id
+    when 'spark' then v_cost := 100; v_card_set := 'core'; v_pulls := 1;
+    when 'surge' then v_cost := 250; v_card_set := 'core'; v_pulls := 3;
+    when 'grid' then v_cost := 450; v_card_set := 'core'; v_pulls := 5;
+    when 'robots' then v_cost := 300; v_card_set := 'robots'; v_pulls := 2;
+    when 'holiday' then v_cost := 150; v_card_set := 'holiday'; v_pulls := 2;
+    else
+      if p_pack_id like 'set:%' then
+        v_card_set := substring(p_pack_id from 5);
+        select crate_cost::integer, crate_pulls
+          into v_cost, v_pulls
+        from public.card_sets
+        where key = v_card_set and is_active = true;
+      end if;
+  end case;
+
+  if v_cost is null or v_card_set is null or v_pulls is null then
+    raise exception using errcode = '22023', message = 'Unknown or inactive pack';
   end if;
-  if p_card_set is null or length(p_card_set) > 80 then
-    raise exception using errcode = '22023', message = 'Invalid card set';
-  end if;
-  if p_card_ids is null or cardinality(p_card_ids) < 1 or cardinality(p_card_ids) > 10 then
+  if p_card_ids is null or cardinality(p_card_ids) < 1 or cardinality(p_card_ids) > v_pulls then
     raise exception using errcode = '22023', message = 'Invalid pack contents';
   end if;
   if (select count(distinct x) from unnest(p_card_ids) x) <> cardinality(p_card_ids) then
@@ -113,7 +129,7 @@ begin
   if not found then
     raise exception using errcode = 'P0002', message = 'Player profile not found';
   end if;
-  if v_credits < p_cost then
+  if v_credits < v_cost then
     raise exception using errcode = '22023', message = 'Not enough credits';
   end if;
 
@@ -121,7 +137,18 @@ begin
     if not exists (
       select 1 from public.card_info ci
       where ci.card_id = v_card_id
-        and (ci.set = p_card_set or (p_card_set = 'core' and coalesce(ci.set, 'core') = 'core'))
+        and ci.set = v_card_set
+        and (
+          v_card_set <> 'core'
+          or ci.card_id = any(array[
+            'fluxrunner','embercell','glazier','nullfield','ionarc',
+            'microcell','turbine','rallypoint','dampen'
+          ]::text[])
+          or exists (
+            select 1 from public.card_sets cs
+            where cs.key = ci.set and cs.in_collector_pool = true
+          )
+        )
     ) then
       raise exception using errcode = '22023', message = 'Card is not part of this pack';
     end if;
@@ -129,15 +156,15 @@ begin
     insert into public.card_unlocks (owner_id, user_email, card_id)
     values (auth.uid(), v_email, v_card_id)
     on conflict (user_email, card_id) do nothing;
-    get diagnostics v_expected = row_count;
-    if v_expected = 0 then
+    get diagnostics v_rows = row_count;
+    if v_rows = 0 then
       raise exception using errcode = '23505', message = 'Card is already unlocked';
     end if;
     v_count := v_count + 1;
   end loop;
 
   update public.profiles
-  set credits = credits - p_cost, updated_at = now()
+  set credits = credits - v_cost, updated_at = now()
   where id = auth.uid()
   returning credits into v_credits;
 
@@ -201,7 +228,7 @@ end;
 $$;
 
 revoke all on function public.claim_achievement_reward(text, text) from public, anon;
-revoke all on function public.purchase_player_pack(integer, text, text[]) from public, anon;
+revoke all on function public.purchase_player_pack(text, text[]) from public, anon;
 revoke all on function public.open_player_crate(uuid, text) from public, anon;
 grant execute on function public.claim_achievement_reward(text, text) to authenticated;
 grant execute on function public.purchase_player_pack(integer, text, text[]) to authenticated;
