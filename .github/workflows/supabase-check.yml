@@ -88,6 +88,7 @@ jobs:
           deno check supabase/functions/list-open-online-duels/index.ts
           deno check supabase/functions/get-online-duel-by-code/index.ts
           deno check supabase/functions/delete-account/index.ts
+          deno check supabase/functions/admin-developer-tools/index.ts
 
       - name: Start local Supabase
         run: supabase start -x studio,imgproxy
@@ -97,7 +98,7 @@ jobs:
 
       - name: Verify expected tables and RLS
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             -v ON_ERROR_STOP=1 \
             -f supabase/tests/schema_smoke.sql
 
