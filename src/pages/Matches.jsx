@@ -97,7 +97,7 @@ export default function Matches() {
                     game={game}
                     user={user}
                     isAuthenticated={isAuthenticated}
-                    onJoin={(record) => navigate(`/play?lobby=${record.code}&lobbyMode=${record.mode}&lobbyVariant=${record.variant}`)}
+                    onJoin={(record) => navigate(`/play?lobby=${record.code}&lobbyMode=${record.mode}&lobbyVariant=${record.variant}${record.tournament_id ? `&tournament=${record.tournament_id}` : ''}`)}
                   />
                 ))
               ) : (
