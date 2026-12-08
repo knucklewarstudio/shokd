@@ -1,9 +1,10 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
 import { useEffect, useRef, useState } from 'react';
 
+import { supabase } from '@/api/supabaseClient';
 import { displayNameFor } from '@/game/online';
 import { cn } from '@/lib/utils';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export default function MatchChat({ matchId, user }) {
   const [messages, setMessages] = useState([]);
@@ -13,23 +14,33 @@ export default function MatchChat({ matchId, user }) {
   useEffect(() => {
     let cancelled = false;
     setMessages([]);
+    if (!UUID_PATTERN.test(String(matchId || ''))) return undefined;
 
-    db.entities.ChatMessage.filter({ match_id: matchId }, { sort: 'created_date', limit: 50 })
-      .then((page) => {
-        if (!cancelled) setMessages(page.items || []);
+    supabase.from('chat_messages').select('id,match_id,author_email,author_name,body,created_at')
+      .eq('match_id', matchId).order('created_at', { ascending: true }).limit(50)
+      .then(({ data, error }) => {
+        if (error) throw error;
+        if (!cancelled) setMessages(data || []);
       })
-      .catch(() => {});
+      .catch((error) => console.error('Could not load match chat:', error));
 
-    const unsubscribe = db.entities.ChatMessage.subscribe((event) => {
-      if (event.type !== 'create' || event.data?.match_id !== matchId) return;
-      setMessages((current) =>
-        current.some((m) => m.id === event.data.id) ? current : [...current, event.data].slice(-60)
-      );
-    });
+    const channel = supabase.channel(`match-chat-${matchId}`)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'chat_messages',
+        filter: `match_id=eq.${matchId}`,
+      }, (payload) => {
+        const message = payload.new;
+        setMessages((current) =>
+          current.some((item) => item.id === message.id) ? current : [...current, message].slice(-60)
+        );
+      })
+      .subscribe();
 
     return () => {
       cancelled = true;
-      unsubscribe();
+      supabase.removeChannel(channel);
     };
   }, [matchId]);
 
@@ -37,17 +48,21 @@ export default function MatchChat({ matchId, user }) {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
   }, [messages]);
 
-  function send(e) {
+  async function send(e) {
     e.preventDefault();
     const body = text.trim().slice(0, 240);
-    if (!body) return;
+    if (!body || !user?.email || !UUID_PATTERN.test(String(matchId || ''))) return;
     setText('');
-    db.entities.ChatMessage.create({
+    const { error } = await supabase.from('chat_messages').insert({
       match_id: matchId,
-      author_email: user?.email || 'guest',
+      author_email: user.email.toLowerCase(),
       author_name: displayNameFor(user),
       body,
-    }).catch(() => {});
+    });
+    if (error) {
+      console.error('Could not send match chat message:', error);
+      setText(body);
+    }
   }
 
   return (
