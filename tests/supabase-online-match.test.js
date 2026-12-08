@@ -43,7 +43,7 @@ test('creates a mode-specific lobby through the authenticated RPC and reads its 
   });
   assert.deepEqual(created, safeMatch);
   const [name, args] = rpcCalls[0];
-  assert.equal(name, 'create_authenticated_match_lobby');
+  assert.equal(name, 'create_authenticated_match_lobby_safe');
   assert.equal(args.p_mode, 'teams');
   assert.equal(args.p_variant, 'teams');
   assert.equal(args.p_players, 4);
@@ -64,10 +64,10 @@ test('joins a seat and adds spectators only through their dedicated RPCs', async
   const api = createSupabaseOnlineMatch(client);
   await api.joinSeat({ id: MATCH_ID }, { user: USER, deckList: [['livewire', 3]] });
   await api.addSpectator({ id: MATCH_ID }, USER);
-  assert.equal(rpcCalls[0][0], 'join_authenticated_match_seat');
+  assert.equal(rpcCalls[0][0], 'join_authenticated_match_seat_safe');
   assert.equal(rpcCalls[0][1].p_match_id, MATCH_ID);
   assert.deepEqual(rpcCalls[0][1].p_deck, [['livewire', 3]]);
-  assert.equal(rpcCalls[2][0], 'add_authenticated_match_spectator');
+  assert.equal(rpcCalls[2][0], 'add_authenticated_match_spectator_safe');
   assert.equal(rpcCalls[3][0], 'get_authenticated_match_state');
 });
 
@@ -88,10 +88,10 @@ test('routes ready, FFA color, bot, and leave operations to validated RPCs', asy
   await api.manageBot({ id: MATCH_ID }, 'add', 'p5');
   await api.leaveLobby({ id: MATCH_ID }, USER);
   assert.deepEqual(rpcCalls.filter(([name]) => name !== 'get_authenticated_match_state').map(([name]) => name), [
-    'set_authenticated_match_ready',
-    'set_authenticated_match_seat_color',
-    'manage_authenticated_match_bot',
-    'leave_authenticated_match_lobby',
+    'set_authenticated_match_ready_safe',
+    'set_authenticated_match_seat_color_safe',
+    'manage_authenticated_match_bot_safe',
+    'leave_authenticated_match_lobby_safe',
   ]);
 });
 
@@ -109,9 +109,9 @@ test('starts a match with sequence zero and submits the next state with optimist
   await api.startMatch(MATCH_ID, initial);
   const current = { turn: 'bot', turnNumber: 1, seq: 0, log: ['move'] };
   await api.submitState(MATCH_ID, current);
-  const startCall = rpcCalls.find(([name]) => name === 'start_authenticated_match');
+  const startCall = rpcCalls.find(([name]) => name === 'start_authenticated_match_safe');
   assert.equal(startCall[1].p_initial_state.seq, 0);
-  const submitCall = rpcCalls.find(([name]) => name === 'submit_authenticated_match_state');
+  const submitCall = rpcCalls.find(([name]) => name === 'submit_authenticated_match_state_safe');
   assert.equal(submitCall[1].p_expected_seq, 0);
   assert.equal(submitCall[1].p_state.seq, 1);
 });
