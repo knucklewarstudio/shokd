@@ -2,13 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSupabaseOnlineDuel } from '../src/game/supabaseOnlineDuelCore.js';
 
-function clientStub({ user = { id: 'user-1' }, authError = null, invokeResult = { data: { ok: true }, error: null } } = {}) {
+function clientStub({
+  user = { id: 'user-1' },
+  authError = null,
+  invokeResult = { data: { ok: true }, error: null },
+  rpcResult = { data: [], error: null },
+} = {}) {
   const calls = [];
+  const rpcCalls = [];
   return {
     calls,
+    rpcCalls,
     client: {
       auth: { getUser: async () => ({ data: { user }, error: authError }) },
       functions: { invoke: async (...args) => { calls.push(args); return invokeResult; } },
+      rpc: async (...args) => { rpcCalls.push(args); return rpcResult; },
     },
   };
 }
@@ -59,17 +67,34 @@ test('requires Auth and Functions capabilities on construction', () => {
   assert.throws(() => createSupabaseOnlineDuel({}), /Supabase client/);
 });
 
-
-test('lists public open duels and resumes a seated match by code', async () => {
-  const { client, calls } = clientStub({ invokeResult: { data: { matches: [{ id: 'match-1' }] }, error: null } });
+test('lists only public 1v1 Classic and Control lobbies through the authenticated RPC', async () => {
+  const matches = [
+    { id: 'classic', mode: 'duel', variant: 'classic' },
+    { id: 'control', mode: 'duel', variant: 'control' },
+    { id: 'ffa', mode: 'ffa', variant: 'classic' },
+    { id: 'unsupported', mode: 'duel', variant: 'teams' },
+  ];
+  const { client, calls, rpcCalls } = clientStub({ rpcResult: { data: matches, error: null } });
   const api = createSupabaseOnlineDuel(client);
-  assert.deepEqual(await api.listOpenLobbies(), [{ id: 'match-1' }]);
+  assert.deepEqual(await api.listOpenLobbies(), matches.slice(0, 2));
+  assert.deepEqual(rpcCalls, [['list_open_match_lobby_previews']]);
+  assert.deepEqual(calls, []);
   await api.getMatchByCode('ABCDE');
-  assert.deepEqual(calls, [
-    ['list-open-online-duels', { body: {} }],
-    ['get-online-duel-by-code', { body: { code: 'ABCDE' } }],
-  ]);
+  assert.deepEqual(calls, [['get-online-duel-by-code', { body: { code: 'ABCDE' } }]]);
   assert.throws(() => api.getMatchByCode('bad'), /five-character lobby code/);
+});
+
+test('does not require RPC support until open lobbies are requested', async () => {
+  const { client } = clientStub();
+  delete client.rpc;
+  const api = createSupabaseOnlineDuel(client);
+  await assert.rejects(() => api.listOpenLobbies(), /RPC support is required/);
+});
+
+test('rejects anonymous open-lobby reads before making an RPC call', async () => {
+  const { client, rpcCalls } = clientStub({ user: null });
+  await assert.rejects(() => createSupabaseOnlineDuel(client).listOpenLobbies(), /must be signed in/);
+  assert.deepEqual(rpcCalls, []);
 });
 
 test('exposes the authenticated Supabase user without invoking an Edge Function', async () => {
@@ -78,7 +103,6 @@ test('exposes the authenticated Supabase user without invoking an Edge Function'
   assert.deepEqual(await api.getUser(), { id: 'user-7', email: 'player@example.com' });
   assert.deepEqual(calls, []);
 });
-
 
 test('surfaces safe Edge Function error messages to the UI', async () => {
   const response = new Response(JSON.stringify({ error: 'This lobby is full.' }), {
