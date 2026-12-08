@@ -31,7 +31,7 @@ test('creates a mode-specific lobby through the authenticated RPC and reads its 
   const safeMatch = { id: MATCH_ID, status: 'waiting', mode: 'teams', variant: 'teams' };
   const { client, rpcCalls } = clientStub({
     rpcHandlers: {
-      create_authenticated_match_lobby: async () => ({ data: { id: MATCH_ID }, error: null }),
+      create_authenticated_match_lobby_safe: async () => ({ data: { id: MATCH_ID }, error: null }),
       get_authenticated_match_state: async () => ({ data: safeMatch, error: null }),
     },
   });
@@ -56,8 +56,8 @@ test('joins a seat and adds spectators only through their dedicated RPCs', async
   const safeMatch = { id: MATCH_ID, status: 'waiting', mode: 'ffa' };
   const { client, rpcCalls } = clientStub({
     rpcHandlers: {
-      join_authenticated_match_seat: async () => ({ data: {}, error: null }),
-      add_authenticated_match_spectator: async () => ({ data: {}, error: null }),
+      join_authenticated_match_seat_safe: async () => ({ data: {}, error: null }),
+      add_authenticated_match_spectator_safe: async () => ({ data: {}, error: null }),
       get_authenticated_match_state: async () => ({ data: safeMatch, error: null }),
     },
   });
@@ -75,10 +75,10 @@ test('routes ready, FFA color, bot, and leave operations to validated RPCs', asy
   const safeMatch = { id: MATCH_ID, status: 'waiting', mode: 'ffa' };
   const { client, rpcCalls } = clientStub({
     rpcHandlers: {
-      set_authenticated_match_ready: async () => ({ data: {}, error: null }),
-      set_authenticated_match_seat_color: async () => ({ data: {}, error: null }),
-      manage_authenticated_match_bot: async () => ({ data: {}, error: null }),
-      leave_authenticated_match_lobby: async () => ({ data: {}, error: null }),
+      set_authenticated_match_ready_safe: async () => ({ data: {}, error: null }),
+      set_authenticated_match_seat_color_safe: async () => ({ data: {}, error: null }),
+      manage_authenticated_match_bot_safe: async () => ({ data: {}, error: null }),
+      leave_authenticated_match_lobby_safe: async () => ({ data: {}, error: null }),
       get_authenticated_match_state: async () => ({ data: safeMatch, error: null }),
     },
   });
@@ -99,9 +99,9 @@ test('starts a match with sequence zero and submits the next state with optimist
   const safeMatch = { id: MATCH_ID, status: 'active', game_state: { seq: 0 } };
   const { client, rpcCalls } = clientStub({
     rpcHandlers: {
-      start_authenticated_match: async () => ({ data: {}, error: null }),
+      start_authenticated_match_safe: async () => ({ data: {}, error: null }),
       get_authenticated_match_state: async () => ({ data: safeMatch, error: null }),
-      submit_authenticated_match_state: async () => ({ data: {}, error: null }),
+      submit_authenticated_match_state_safe: async () => ({ data: {}, error: null }),
     },
   });
   const api = createSupabaseOnlineMatch(client);
@@ -124,7 +124,7 @@ test('records a finished multi-mode result and group-points tournament result id
   const { client, invokeCalls, rpcCalls } = clientStub({
     tournament: { format: 'group_points' },
     rpcHandlers: {
-      submit_authenticated_match_state: async () => ({ data: {}, error: null }),
+      submit_authenticated_match_state_safe: async () => ({ data: {}, error: null }),
       get_authenticated_match_state: async () => ({ data: finished, error: null }),
     },
   });
