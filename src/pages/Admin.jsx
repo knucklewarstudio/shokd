@@ -31,7 +31,7 @@ const TABS = [
 
 const HINTS = {
   accounts: 'Supabase Auth users, their player profiles, and credit balances.',
-  favorites: 'Player-selected favorite decks and cards, with aggregate popularity.',
+  favorites: 'Deck and card popularity calculated from completed matches.',
   tournaments: 'Open events, seats and credit prizes.',
   sets: 'Build a new card set — it becomes a crate in the supply shop.',
   properties: 'Invent a property: its rules text, and the engine behaviour it resolves.',

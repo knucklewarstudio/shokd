@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CARD_LIBRARY, CARD_TYPES } from '@/game/cards';
-import { getPlayerFavorites, setFavoriteCard, setFavoriteDeck } from '@/game/favorites';
+import { getPlayerUsage } from '@/game/favorites';
 import { useAuth } from '@/lib/AuthContext';
 import ProfileSectionLayout from '@/components/profile/ProfileSectionLayout';
 import { createDeck, deckFromRecord, deleteDeck, listDecks, updateDeck } from '@/game/deckApi';
@@ -32,64 +32,20 @@ export default function Deck() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [unlocked, setUnlocked] = useState([]);
-  const [favorites, setFavorites] = useState({ favorite_deck_id: null, favorite_card_id: null });
+  const [usage, setUsage] = useState([]);
   const [favoriteError, setFavoriteError] = useState('');
 
   useEffect(() => {
     if (!isAuthenticated) return undefined;
     let cancelled = false;
-    listDecks(user)
-      .then((rows) => {
-        if (cancelled) return;
-        setDecks(rows);
-        const active = rows.find((row) => row.is_active);
-        if (active) {
-          const stored = deckFromRecord(active);
-          if (Object.keys(stored).length) setDeck(stored);
-          setCurrentId(active.id);
-          setName(active.name || '');
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [isAuthenticated, user]);
-
-  useEffect(() => {
-    if (!isAuthenticated) return undefined;
-    let cancelled = false;
-    loadUnlocks(user)
-      .then((ids) => {
-        if (!cancelled) setUnlocked(ids);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [isAuthenticated, user]);
-
-  useEffect(() => {
-    if (!isAuthenticated) return undefined;
-    let cancelled = false;
-    getPlayerFavorites(user).then((value) => { if (!cancelled) setFavorites(value); })
-      .catch((error) => { if (!cancelled) setFavoriteError(error?.message || 'Could not load favorites'); });
+    getPlayerUsage(user).then((rows) => { if (!cancelled) setUsage(rows); }).catch((error) => { if (!cancelled) setFavoriteError(error?.message || 'Could not load usage statistics'); });
     return () => { cancelled = true; };
   }, [isAuthenticated, user]);
+  const usageCardCounts = useMemo(() => { const counts = {}; usage.forEach((row) => Object.entries(row.card_counts || {}).forEach(([id, n]) => { counts[id] = (counts[id] || 0) + Number(n || 0); })); return counts; }, [usage]);
+  const favoriteCardId = Object.entries(usageCardCounts).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const deckUsage = useMemo(() => { const counts = new Map(); usage.forEach((row) => { const signature = JSON.stringify([...(row.deck_cards || [])].sort((a, b) => String(a[0]).localeCompare(String(b[0])))); const item = counts.get(signature) || { count: 0 }; item.count += 1; counts.set(signature, item); }); return [...counts.values()].sort((a, b) => b.count - a.count); }, [usage]);
+  const favoriteDeck = deckUsage[0];
 
-  async function toggleFavoriteDeck(deckId) {
-    const next = favorites.favorite_deck_id === deckId ? null : deckId;
-    setFavoriteError('');
-    try { await setFavoriteDeck(user, next); setFavorites((current) => ({ ...current, favorite_deck_id: next })); }
-    catch (error) { setFavoriteError(error?.message || 'Could not save favorite deck'); }
-  }
-
-  async function toggleFavoriteCard(cardId) {
-    const next = favorites.favorite_card_id === cardId ? null : cardId;
-    setFavoriteError('');
-    try { await setFavoriteCard(user, next); setFavorites((current) => ({ ...current, favorite_card_id: next })); }
-    catch (error) { setFavoriteError(error?.message || 'Could not save favorite card'); }
-  }
   const total = deckTotal(deck);
   const deckFull = total >= DECK_MAX;
   const valid = total >= DECK_MIN && total <= DECK_MAX;
@@ -179,8 +135,8 @@ export default function Deck() {
       <section className="profile-collection-summary">
         <div className="profile-collection-unlocked"><h2>Cards Unlocked:</h2><strong>{unlocked.length}/{CARD_LIBRARY.length}</strong></div>
         <div className="profile-collection-stat"><h3>Decks:</h3><strong>{decks.length}</strong></div>
-        <div className="profile-collection-stat"><h3>Favorite Card:</h3><strong>{CARD_LIBRARY.find((card) => card.id === favorites.favorite_card_id)?.name || 'Not set'}</strong></div>
-        <div className="profile-collection-stat"><h3>Favorite Deck:</h3><strong>{decks.find((record) => record.id === favorites.favorite_deck_id)?.name || 'Not set'}</strong></div>
+        <div className="profile-collection-stat"><h3>Favorite Card:</h3><strong>{CARD_LIBRARY.find((card) => card.id === favoriteCardId)?.name || 'Not played yet'}</strong></div>
+        <div className="profile-collection-stat"><h3>Favorite Deck:</h3><strong>{favoriteDeck ? (favoriteDeck.count + ' matches') : 'No matches yet'}</strong></div>
       </section>
       <header className="pt-safe sticky top-0 z-20 border-b border-border/70 bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
@@ -228,59 +184,6 @@ export default function Deck() {
           </button>
         </div>
 
-        {isAuthenticated && (
-          <div className="bcp-panel mt-5 p-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
-                Your decks
-              </span>
-              {decks.map((record) => (
-                <div key={record.id} className="flex items-center gap-1">
-                  <button type="button" onClick={() => openDeck(record)} className={cn('bcp-chip', currentId === record.id && 'bcp-chip-on')}>
-                    {record.name}{record.is_active ? ' \u2022' : ''}
-                  </button>
-                  <button type="button" aria-label={favorites.favorite_deck_id === record.id ? 'Remove favorite deck' : 'Set favorite deck'} aria-pressed={favorites.favorite_deck_id === record.id} onClick={() => toggleFavoriteDeck(record.id)} className={cn('rounded-full border px-2 py-1 text-[11px] transition-colors', favorites.favorite_deck_id === record.id ? 'border-primary/50 text-primary' : 'border-border text-muted-foreground hover:border-primary/40 hover:text-primary')}>
-                    {favorites.favorite_deck_id === record.id ? '★' : '☆'}
-                  </button>
-                </div>
-              ))}
-              {!decks.length && (
-                <span className="font-mono text-[10px] text-muted-foreground/70">No saved decks yet</span>
-              )}
-            </div>
-
-            <div className="mt-2 flex flex-wrap gap-2">
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Deck name"
-                maxLength={28}
-                className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2 font-heading text-[12px] outline-none placeholder:text-muted-foreground/40 focus:border-primary/60"
-              />
-              <button
-                type="button"
-                onClick={handleSaveAs}
-                disabled={!valid || !name.trim() || busy}
-                className="bcp-chip bcp-chip-on disabled:opacity-30"
-              >
-                Save as new
-              </button>
-              {currentId && (
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  disabled={busy}
-                  className="bcp-chip disabled:opacity-30"
-                >
-                  Delete
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {favoriteError && <p role="alert" className="mt-3 text-[11px] text-destructive">{favoriteError}</p>}
-
         <div className="mt-5 flex flex-wrap gap-1.5">
           {FILTERS.map((type) => (
             <button
@@ -316,8 +219,7 @@ export default function Deck() {
               count={deck[card.id] || 0}
               deckFull={deckFull}
               locked={isLockedCard(card.id) && !unlocked.includes(card.id)}
-              favorite={favorites.favorite_card_id === card.id}
-              onToggleFavorite={isAuthenticated ? toggleFavoriteCard : undefined}
+              usageCount={usageCardCounts[card.id] || 0}
               onChange={changeCount}
             />
           ))}

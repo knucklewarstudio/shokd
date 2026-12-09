@@ -1,37 +1,15 @@
 import supabase from '@/api/supabaseClient';
 
-/** Read the signed-in player's explicit favorite selections. */
-export async function getPlayerFavorites(user) {
-  if (!user?.id) return { favorite_deck_id: null, favorite_card_id: null };
-  const { data, error } = await supabase
-    .from('player_favorites')
-    .select('favorite_deck_id,favorite_card_id')
-    .eq('user_id', user.id)
-    .maybeSingle();
+export async function recordMatchUsage(user, { matchId, deckCards, cardCounts, mode }) {
+  if (!user?.id || !matchId) return null;
+  const { error } = await supabase.from('player_match_usage').upsert({ user_id: user.id, match_id: matchId, deck_cards: deckCards || [], card_counts: cardCounts || {}, mode: mode || 'solo' }, { onConflict: 'user_id,match_id', ignoreDuplicates: true });
   if (error) throw error;
-  return data || { favorite_deck_id: null, favorite_card_id: null };
+  return true;
 }
 
-async function saveFavoriteField(user, field, value) {
-  if (!user?.id) throw new Error('Sign in to save favorites.');
-  const { data: existing, error: readError } = await supabase
-    .from('player_favorites')
-    .select('user_id')
-    .eq('user_id', user.id)
-    .maybeSingle();
-  if (readError) throw readError;
-
-  const query = existing
-    ? supabase.from('player_favorites').update({ [field]: value }).eq('user_id', user.id)
-    : supabase.from('player_favorites').insert({ user_id: user.id, [field]: value });
-  const { error } = await query;
+export async function getPlayerUsage(user) {
+  if (!user?.id) return [];
+  const { data, error } = await supabase.from('player_match_usage').select('match_id,deck_cards,card_counts,mode,created_at').eq('user_id', user.id);
   if (error) throw error;
-}
-
-export function setFavoriteDeck(user, deckId) {
-  return saveFavoriteField(user, 'favorite_deck_id', deckId || null);
-}
-
-export function setFavoriteCard(user, cardId) {
-  return saveFavoriteField(user, 'favorite_card_id', cardId || null);
+  return data || [];
 }

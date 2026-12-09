@@ -31,6 +31,7 @@ import { loadPrefs, savePrefs } from '@/game/matchPrefs';
 import { emailForSide, nameForSide, namesOf, parseState, saveMatchState, sideForSeat } from '@/game/online';
 import { saveMatchState as saveLegacyMatchState } from '@/game/legacyOnline';
 import { fetchProfile, recordMatchResult, recordResult } from '@/game/profile';
+import { recordMatchUsage } from '@/game/favorites';
 import { loadActiveDeck } from '@/game/deckApi';
 import { useAuth } from '@/lib/AuthContext';
 import MatchHud from '@/components/game/MatchHud';
@@ -94,6 +95,7 @@ export default function Play() {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [paused, setPaused] = useState(false);
   const statsRef = useRef(false);
+  const usageMatchIdRef = useRef(globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random()));
 
   const online = stage === 'game' && !!match && !!onlineState;
   const state = online ? onlineState : localState;
@@ -265,6 +267,11 @@ export default function Play() {
 
   useEffect(() => {
     if (!state.winner || statsRef.current) return;
+    if (isAuthenticated && user?.id) {
+      const usageSide = online ? mySide : 'player';
+      recordMatchUsage(user, { matchId: online && match?.id ? match.id : usageMatchIdRef.current, deckCards: state.deckLists?.[usageSide] || deckList, cardCounts: state.cardUsage?.[usageSide] || {}, mode: state.variant || state.mode })
+        .catch((error) => console.error('Could not record match usage:', error));
+    }
     if (online && match?.__supabase) {
       if (!mySide) return;
       statsRef.current = true;
