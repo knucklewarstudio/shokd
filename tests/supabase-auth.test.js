@@ -6,7 +6,7 @@ function createMockClient() {
   const calls = [];
   const auth = {};
   for (const method of [
-    'signUp', 'signInWithPassword', 'signInWithOAuth', 'signOut', 'getUser',
+    'signUp', 'signInWithPassword', 'signInWithOtp', 'signInWithOAuth', 'signOut', 'getUser',
     'getSession', 'onAuthStateChange', 'resetPasswordForEmail', 'updateUser', 'resend',
   ]) {
     auth[method] = (...args) => {
@@ -92,6 +92,29 @@ test('password login and Google OAuth use Supabase Auth', async () => {
     method: 'signInWithOAuth',
     args: [{ provider: 'google', options: { redirectTo: 'https://game.example/profile' } }],
   });
+});
+
+test('magic link login normalizes email, disables implicit signup, and sets redirect', async () => {
+  const { client, calls } = createMockClient();
+  const auth = createSupabaseAuth(client);
+  await auth.requestMagicLink(' Player@Example.com ', 'https://game.example/auth/callback');
+  assert.deepEqual(calls[0], {
+    method: 'signInWithOtp',
+    args: [{
+      email: 'player@example.com',
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: 'https://game.example/auth/callback',
+      },
+    }],
+  });
+});
+
+test('magic link login rejects invalid email before sending', async () => {
+  const { client, calls } = createMockClient();
+  const auth = createSupabaseAuth(client);
+  await assert.rejects(() => auth.requestMagicLink('not-an-email', 'https://game.example/auth/callback'));
+  assert.equal(calls.length, 0);
 });
 
 test('password recovery, update, and confirmation resend delegate to Supabase', async () => {

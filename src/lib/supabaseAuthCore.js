@@ -52,6 +52,16 @@ export function createSupabaseAuth(client) {
       return client.auth.signInWithPassword({ email: normalizeEmail(email), password });
     },
 
+    async requestMagicLink(email, emailRedirectTo) {
+      return client.auth.signInWithOtp({
+        email: normalizeEmail(email),
+        options: {
+          shouldCreateUser: false,
+          ...(emailRedirectTo ? { emailRedirectTo } : {}),
+        },
+      });
+    },
+
     async signInWithGoogle(redirectTo) {
       return client.auth.signInWithOAuth({
         provider: 'google',
