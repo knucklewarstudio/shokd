@@ -57,6 +57,12 @@ export const toneClasses = (tone) => TONE[tone] || TONE.red;
 export function seatTone(state, side, viewer) {
   const chosen = state?.colors?.[side];
   if (chosen && TONE[chosen]) return chosen;
+  // Classic two-seat matches use stable seat colours on every client.
+  // A viewer-relative palette made each player's board swap colours, which
+  // could make both seats appear to share the same colour across clients.
+  if (state?.variant === 'classic' && (state?.sides || []).length === 2) {
+    return state.sides[0] === side ? 'lime' : 'red';
+  }
   if (side === viewer) return 'lime';
   if (state?.variant === 'assassins') {
     return (state?.targets?.[viewer] || []).includes(side) ? 'red' : 'orange';
