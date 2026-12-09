@@ -117,6 +117,47 @@ Deno.serve(async (req: Request) => {
     });
   }
 
+  if (action === 'sendMagicLink') {
+    const email = String(body?.email || '').trim().toLowerCase();
+    if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      return json({ error: 'A valid account email is required' }, 400);
+    }
+
+    let targetUser: any = null;
+    for (let page = 1; page <= 100; page += 1) {
+      const { data, error } = await serviceClient.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) {
+        console.error('Magic-link account lookup failed:', error);
+        return json({ error: 'Could not verify the target account' }, 500);
+      }
+      targetUser = data.users.find((user) => user.email?.toLowerCase() === email) || null;
+      if (targetUser || data.users.length < 1000) break;
+    }
+    if (!targetUser) return json({ error: 'No existing Supabase account was found for that email' }, 404);
+
+    // The request originates on the admin device but the link is opened on the
+    // tester's device. Use an isolated implicit-flow client so no PKCE verifier
+    // is tied to the admin's browser storage.
+    const emailClient = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, flowType: 'implicit' },
+    });
+    const emailRedirectTo = Deno.env.get('SHOKD_AUTH_REDIRECT_URL')
+      || 'https://knucklewarstudio.github.io/shokd/auth/callback';
+    const { error: sendError } = await emailClient.auth.signInWithOtp({
+      email: targetUser.email,
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo,
+      },
+    });
+    if (sendError) {
+      console.error('Admin magic-link send failed:', sendError.message);
+      return json({ error: 'Supabase could not send the magic-link email. Check SMTP configuration or rate limits.' }, 502);
+    }
+
+    return json({ sent: true, email: targetUser.email });
+  }
+
   if (action === 'adjustCredits') {
     const email = String(body?.email || '').trim().toLowerCase();
     const delta = Number(body?.delta);
