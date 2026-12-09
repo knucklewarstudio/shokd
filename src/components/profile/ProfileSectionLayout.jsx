@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
+import '@/styles/profile-mockup.css';
 
 const SECTIONS = [
   { id: 'overview', label: 'Overview', to: '/profile' },
@@ -9,42 +10,32 @@ const SECTIONS = [
   { id: 'settings', label: 'Settings', to: '/settings' },
 ];
 
-export default function ProfileSectionLayout({ active, children }) {
+export default function ProfileSectionLayout({ active, children, displayName }) {
   const { user, logout } = useAuth();
-  const displayName = user?.user_metadata?.display_name || user?.full_name || user?.email?.split('@')[0] || 'Player';
+  const name = displayName || user?.user_metadata?.display_name || user?.full_name || user?.email?.split('@')[0] || 'Player';
 
   return (
-    <div className="bcp-page min-h-screen bg-background px-3 py-5 pt-safe pb-safe sm:px-5 lg:px-7">
-      <div className="mx-auto w-full max-w-7xl">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <Link to="/" className="font-display text-[13px] font-bold tracking-[0.22em] text-foreground">SHOKD</Link>
-          <div className="flex items-center gap-2">
-            <Link to="/play" className="bcp-chip bcp-chip-on">Play</Link>
-            <button type="button" onClick={() => logout()} className="bcp-chip">Sign out</button>
-          </div>
+    <div className="profile-mockup-shell min-h-screen">
+      <aside className="profile-mockup-sidebar">
+        <div className="profile-mockup-player" title="Player profile">{name}<span aria-hidden="true">✏️</span></div>
+        <nav aria-label="Profile sections" className="profile-mockup-nav">
+          {SECTIONS.map((section) => (
+            <Link
+              key={section.id}
+              to={section.to}
+              aria-current={active === section.id ? 'page' : undefined}
+              className={`profile-mockup-tab ${active === section.id ? 'is-active' : ''}`}
+            >
+              {section.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="profile-mockup-account-actions">
+          <Link to="/play">Play</Link>
+          <button type="button" onClick={() => logout()}>Sign out</button>
         </div>
-        <div className="grid gap-4 lg:grid-cols-[190px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)]">
-          <aside className="lg:sticky lg:top-5 lg:self-start">
-            <div className="mb-3 px-1">
-              <p className="font-heading text-lg font-semibold tracking-tight">{displayName}</p>
-              <p className="mt-0.5 break-all font-mono text-[9px] text-muted-foreground">{user?.email}</p>
-            </div>
-            <nav aria-label="Profile sections" className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
-              {SECTIONS.map((section) => (
-                <Link
-                  key={section.id}
-                  to={section.to}
-                  aria-current={active === section.id ? 'page' : undefined}
-                  className={`bcp-chip min-w-[112px] justify-center py-3 lg:w-full ${active === section.id ? 'bcp-chip-on' : ''}`}
-                >
-                  {section.label}
-                </Link>
-              ))}
-            </nav>
-          </aside>
-          <main className="min-w-0">{children}</main>
-        </div>
-      </div>
+      </aside>
+      <main className={`profile-mockup-content profile-section-${active}`}>{children}</main>
     </div>
   );
 }
