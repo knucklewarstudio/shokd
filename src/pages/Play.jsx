@@ -31,6 +31,7 @@ import { loadPrefs, savePrefs } from '@/game/matchPrefs';
 import { emailForSide, nameForSide, namesOf, parseState, saveMatchState, sideForSeat } from '@/game/online';
 import { saveMatchState as saveLegacyMatchState } from '@/game/legacyOnline';
 import { fetchProfile, recordMatchResult, recordResult } from '@/game/profile';
+import { recordFieldMatchStats } from '@/game/fieldStats';
 import { recordMatchUsage } from '@/game/favorites';
 import { loadActiveDeck } from '@/game/deckApi';
 import { useAuth } from '@/lib/AuthContext';
@@ -269,6 +270,14 @@ export default function Play() {
     if (!state.winner || statsRef.current) return;
     if (isAuthenticated && user?.id && (!online || !!mySide)) {
       const usageSide = online ? mySide : 'player';
+      const fieldMatchId = online && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(match?.id || '') ? match.id : usageMatchIdRef.current;
+      const fieldStats = state.fieldStats?.[usageSide] || {};
+      recordFieldMatchStats(user, {
+        matchId: fieldMatchId,
+        unitsDeployed: fieldStats.unitsDeployed || 0,
+        unitsOverloaded: fieldStats.unitsOverloaded || 0,
+        turns: state.turnNumber || 0,
+      }).catch((error) => console.error('Could not record field statistics:', error));
       const onlineMatchId = online && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(match?.id || '') ? match.id : null;
       recordMatchUsage(user, { matchId: onlineMatchId || usageMatchIdRef.current, deckCards: state.deckLists?.[usageSide] || deckList, cardCounts: state.cardUsage?.[usageSide] || {}, mode: state.variant || state.mode })
         .catch((error) => console.error('Could not record match usage:', error));
