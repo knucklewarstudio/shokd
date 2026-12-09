@@ -1,14 +1,14 @@
 /* Profile mockup: preserve Shokd's existing theme; this file controls layout and geometry only. */
 .profile-mockup-shell{min-height:100vh;display:grid;grid-template-columns:190px minmax(0,1fr);gap:34px;padding:18px 20px 28px 10px}
 .profile-mockup-sidebar{min-width:0}
-.profile-mockup-player{display:flex;align-items:center;gap:7px;min-height:48px;margin:0 0 5px 18px;font-family:var(--font-heading);font-size:23px;line-height:1.1}
+.profile-mockup-player{display:flex;align-items:center;gap:7px;min-height:48px;margin:0 0 5px 18px;font-size:23px;line-height:1.1}
 .profile-mockup-player span{font-size:20px}
 .profile-mockup-nav{display:flex;flex-direction:column;gap:18px}
-.profile-mockup-tab{min-height:68px;display:flex;align-items:center;justify-content:center;padding:10px 22px;text-align:center;line-height:1.1;font-family:var(--font-heading);font-weight:600;letter-spacing:-.02em;text-decoration:none;color:hsl(var(--secondary-foreground));background:hsl(var(--secondary));border:1px solid hsl(var(--border));clip-path:polygon(11% 0,100% 0,89% 100%,0 100%);transition:background-color .12s ease,color .12s ease,filter .12s ease}
+.profile-mockup-tab{min-height:68px;display:flex;align-items:center;justify-content:center;padding:10px 22px;text-align:center;line-height:1.1;text-decoration:none;color:hsl(var(--secondary-foreground));background:hsl(var(--secondary));border:1px solid hsl(var(--border));clip-path:polygon(11% 0,100% 0,89% 100%,0 100%);transition:background-color .12s ease,color .12s ease,filter .12s ease}
 .profile-mockup-tab.is-active{color:hsl(var(--primary-foreground));background:hsl(var(--primary));border-color:hsl(var(--primary))}
 .profile-mockup-tab:hover{filter:brightness(1.08)}
 .profile-mockup-account-actions{display:flex;gap:10px;margin:22px 8px;font-size:12px}
-.profile-mockup-content{min-width:0;padding:14px 0 24px;font-family:var(--font-body)}
+.profile-mockup-content{min-width:0;padding:14px 0 24px}
 .profile-mockup-content .bcp-page{min-height:0!important;padding:0!important;background:transparent!important}
 .profile-mockup-content .bcp-page>.mx-auto{width:100%;max-width:none!important}
 .profile-mockup-content .bcp-panel{padding:18px!important}
