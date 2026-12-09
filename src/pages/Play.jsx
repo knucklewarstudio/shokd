@@ -543,7 +543,7 @@ export default function Play() {
     return { markers, hint, selectedObj };
   }, [state, selection, canAct, me, online, opponentName, spectating]);
 
-  function handleNode(row, col) {
+  function handleNode(row, col, clickedObjectUid = null) {
     if (!canAct) return;
     const marker = view.markers.get(key(row, col)) || {};
 
@@ -619,8 +619,14 @@ export default function Play() {
       }
     }
 
-    const obj = unitAt(state, row, col) || generatorAt(state, row, col);
-    if (obj && obj.owner === me) setSelection({ kind: 'object', uid: obj.uid });
+    // Resolve the exact object rendered in the clicked tile. Coordinate lookups can
+    // be ambiguous when multiple object records share a node (for example, pilots).
+    const obj = clickedObjectUid
+      ? state.objects.find((entry) => entry.uid === clickedObjectUid)
+      : unitAt(state, row, col) || generatorAt(state, row, col);
+    if (obj && obj.row === row && obj.col === col && obj.owner === me) {
+      setSelection({ kind: 'object', uid: obj.uid });
+    }
     else setSelection(null);
   }
 

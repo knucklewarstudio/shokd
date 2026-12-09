@@ -26,14 +26,16 @@ export default function GridBoard({ state, markers, onNode, viewer = 'player', f
         {cells.map(({ row, col }) => {
           const marker = markers.get(`${row},${col}`) || {};
           const trap = sprung.find((entry) => entry.row === row && entry.col === col);
+          const obj = unitAt(state, row, col);
+          const gen = generatorAt(state, row, col);
           return (
             <NodeCell
               key={`${row}-${col}`}
               row={row}
               col={col}
-              obj={unitAt(state, row, col)}
-              passenger={pilotPassenger(state, unitAt(state, row, col))}
-              gen={generatorAt(state, row, col)}
+              obj={obj}
+              passenger={pilotPassenger(state, obj)}
+              gen={gen}
               home={homeAt(state, row, col)}
               relay={(state.relays || []).some((node) => node.row === row && node.col === col)}
               effect={state.nodeEffects ? state.nodeEffects[`${row},${col}`] || null : null}
@@ -44,7 +46,7 @@ export default function GridBoard({ state, markers, onNode, viewer = 'player', f
               tones={tones}
               homeMax={homeMax}
               trap={!!trap && !trap.armed}
-              onClick={() => onNode(row, col)}
+              onClick={() => onNode(row, col, obj?.uid || gen?.uid || null)}
             />
           );
         })}
