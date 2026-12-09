@@ -527,6 +527,58 @@ export function canDeploy(state, owner, row, col, card = null) {
   return state.objects.some((o) => o.owner === owner && distance(o, { row, col }) === 1);
 }
 
+
+/**
+ * Explain why a PLAY action would be rejected without mutating game state.
+ * Kept beside canDeploy/playCard so online diagnostics use the authoritative rules.
+ */
+export function getPlayRejectionReason(state, action) {
+  if (!action || action.type !== 'PLAY') return null;
+  const owner = action.owner;
+  if (!sidesOf(state).includes(owner) || owner !== state.turn) return 'NOT_ACTIVE_SIDE';
+  const hand = state.hand?.[owner];
+  if (!Array.isArray(hand) || !Number.isInteger(action.handIndex) ||
+      action.handIndex < 0 || action.handIndex >= hand.length) return 'HAND_INDEX_INVALID';
+  const cardId = hand[action.handIndex];
+  const card = CARDS[cardId];
+  if (!card) return 'CARD_DEFINITION_MISSING';
+  if (!Number.isFinite(Number(state.voltage?.[owner])) || state.voltage[owner] < card.cost) return 'INSUFFICIENT_VOLTAGE';
+
+  // Command cards have effect-specific target rules; leave their existing
+  // validation untouched rather than reporting an inaccurate generic reason.
+  if (card.type === 'Command') return null;
+
+  const { row, col } = action;
+  if (!Number.isInteger(row) || !Number.isInteger(col) ||
+      row < 0 || row >= rowsOf(state) || col < 0 || col >= colsOf(state)) return 'TARGET_OUT_OF_BOUNDS';
+  if (isDestroyed(state, row, col)) return 'TARGET_DESTROYED';
+  if (homeAt(state, row, col)) return 'TARGET_IS_HOME_BASE';
+
+  if (card.type === 'Generator') {
+    const host = unitAt(state, row, col);
+    if (!host || host.owner !== owner) return 'GENERATOR_REQUIRES_FRIENDLY_UNIT';
+    if (generatorAt(state, row, col)) return 'GENERATOR_ALREADY_PRESENT';
+    return null;
+  }
+
+  const occupant = unitAt(state, row, col);
+  if (occupant) {
+    const canBoard = card.type === 'Unit' && occupant.kind === 'unit' &&
+      occupant.owner === owner && occupant.props?.includes('Pilot') &&
+      !occupant.pilotedUid && !occupant.pilotedBy;
+    if (!canBoard) return 'TARGET_OCCUPIED';
+  }
+  if (isWormholeEffect(nodeEffect(state, row, col)) && !wormholeExit(state, row, col)) {
+    return 'WORMHOLE_EXIT_UNAVAILABLE';
+  }
+  if (occupant) return null;
+  const home = state.homes?.[owner];
+  if (!home) return 'HOME_BASE_MISSING';
+  if (distance({ row, col }, home) === 1 ||
+      state.objects.some((object) => object.owner === owner && distance(object, { row, col }) === 1)) return null;
+  return 'DEPLOY_NOT_CONNECTED';
+}
+
 export function canLightspeedTo(state, mover, row, col) {
   if (!mover || mover.kind !== 'unit' || mover.pilotedBy) return false;
   if (isDestroyed(state, row, col) || homeAt(state, row, col) || objectAt(state, row, col)) return false;
