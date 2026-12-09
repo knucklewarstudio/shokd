@@ -267,9 +267,10 @@ export default function Play() {
 
   useEffect(() => {
     if (!state.winner || statsRef.current) return;
-    if (isAuthenticated && user?.id) {
+    if (isAuthenticated && user?.id && (!online || !!mySide)) {
       const usageSide = online ? mySide : 'player';
-      recordMatchUsage(user, { matchId: online && match?.id ? match.id : usageMatchIdRef.current, deckCards: state.deckLists?.[usageSide] || deckList, cardCounts: state.cardUsage?.[usageSide] || {}, mode: state.variant || state.mode })
+      const onlineMatchId = online && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(match?.id || '') ? match.id : null;
+      recordMatchUsage(user, { matchId: onlineMatchId || usageMatchIdRef.current, deckCards: state.deckLists?.[usageSide] || deckList, cardCounts: state.cardUsage?.[usageSide] || {}, mode: state.variant || state.mode })
         .catch((error) => console.error('Could not record match usage:', error));
     }
     if (online && match?.__supabase) {
