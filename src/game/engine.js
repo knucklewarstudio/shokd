@@ -157,6 +157,7 @@ function cloneState(state) {
     ...state,
     voltage: { ...state.voltage },
     unitKills: { ...state.unitKills },
+    fieldStats: Object.fromEntries(Object.entries(state.fieldStats || {}).map(([side, stats]) => [side, { ...stats }])),
     hand: {},
     deck: {},
     discard: {},
@@ -417,6 +418,7 @@ export function createGame(setup = {}) {
     targets: variant === 'assassins' ? assassinTargets(sides) : null,
     eliminated: {},
     unitKills: Object.fromEntries(sides.map((side) => [side, 0])),
+    fieldStats: Object.fromEntries(sides.map((side) => [side, { unitsDeployed: 0, unitsOverloaded: 0 }])),
     tournamentStats: { kills: Object.fromEntries(sides.map((side) => [side, 0])), eliminationOrder: [], placement: {} },
     scenario: scenarioId,
     homeCapacity: scenario.home,
@@ -674,6 +676,12 @@ function overloadObject(state, uid, by = null) {
   if (!obj) return;
   if (obj.pilotedBy) return overloadObject(state, obj.pilotedBy, by);
   const passenger = pilotPassenger(state, obj);
+
+  if (obj.kind === 'unit') {
+    state.fieldStats = state.fieldStats || {};
+    state.fieldStats[obj.owner] = state.fieldStats[obj.owner] || { unitsDeployed: 0, unitsOverloaded: 0 };
+    state.fieldStats[obj.owner].unitsOverloaded += 1;
+  }
 
   if (obj.resolvingPropertyOverload) return;
   obj.resolvingPropertyOverload = true;
@@ -1379,6 +1387,11 @@ function playCard(state, owner, handIndex, row, col, secondRow, secondCol) {
     pushLog(state, `${placed.name} boards ${existingPilot.name}. Their Amperage, Capacity, and properties are combined.`, owner);
   }
   state.objects.push(placed);
+  if (card.type === 'Unit') {
+    state.fieldStats = state.fieldStats || {};
+    state.fieldStats[owner] = state.fieldStats[owner] || { unitsDeployed: 0, unitsOverloaded: 0 };
+    state.fieldStats[owner].unitsDeployed += 1;
+  }
   cue(state, owner, 'etb');
 
   state.hand[owner].splice(handIndex, 1);

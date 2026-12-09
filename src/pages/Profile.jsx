@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { fetchProfile, saveProfile } from '@/game/profile';
+import { fetchFieldStats } from '@/game/fieldStats';
 import { savePrefs } from '@/game/matchPrefs';
 import { DIFFICULTY_LABELS } from '@/game/engine';
 import ProfileSectionLayout from '@/components/profile/ProfileSectionLayout';
@@ -21,6 +22,7 @@ export default function Profile() {
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [fieldStats, setFieldStats] = useState({ unitsDeployed: 0, unitsOverloaded: 0, fastestGame: null, slowestGame: null });
 
   useEffect(() => {
     let cancelled = false;
@@ -34,6 +36,15 @@ export default function Profile() {
       });
       setLoading(false);
     }).catch(() => setLoading(false));
+    return () => { cancelled = true; };
+  }, [user]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id) return undefined;
+    fetchFieldStats(user).then((stats) => {
+      if (!cancelled) setFieldStats(stats);
+    }).catch((error) => console.error('Could not load profile field statistics:', error));
     return () => { cancelled = true; };
   }, [user]);
 
@@ -67,23 +78,23 @@ export default function Profile() {
             <section className="profile-stat-box">
               <span className="profile-stat-index">01 / FIELD DATA</span>
               <h2>Units deployed</h2>
-              <strong>—</strong>
+              <strong>{fieldStats.unitsDeployed.toLocaleString()}</strong>
             </section>
             <section className="profile-stat-box">
               <span className="profile-stat-index">02 / FIELD DATA</span>
               <h2>Units overloaded</h2>
-              <strong>—</strong>
+              <strong>{fieldStats.unitsOverloaded.toLocaleString()}</strong>
             </section>
             <section className="profile-stat-box">
               <span className="profile-stat-index">03 / MATCH DATA</span>
               <h2>Fastest game</h2>
-              <strong>—</strong>
+              <strong>{fieldStats.fastestGame ?? '—'}</strong>
               <small>Turns</small>
             </section>
             <section className="profile-stat-box">
               <span className="profile-stat-index">04 / MATCH DATA</span>
               <h2>Slowest game</h2>
-              <strong>—</strong>
+              <strong>{fieldStats.slowestGame ?? '—'}</strong>
               <small>Turns</small>
             </section>
           </div>
