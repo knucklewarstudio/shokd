@@ -57,11 +57,21 @@
 @media(max-width:760px){.profile-win-rate{grid-column:1;grid-row:auto}.profile-overview-links{grid-column:1;grid-row:auto}}
 
 
-/* Match the site's existing typography without changing layout geometry. */
+/* Typography only: match the deck-builder type system without changing layout geometry. */
 .profile-mockup-shell {
   font-family: var(--font-body);
 }
 
-.profile-mockup-shell :is(h1, h2, h3, h4, h5, h6) {
-  font-family: var(--font-heading);
+/* Inter is used for headlines, labels, card names, and descriptive copy. */
+.profile-mockup-shell :is(h1, h2, h3, h4, h5, h6, .bcp-title) {
+  font-family: var(--font-body);
+}
+
+/* Technical UI uses the site's existing JetBrains Mono face. */
+.profile-mockup-shell :is(nav, button, .profile-mockup-tab, .profile-mockup-account-actions,
+  .bcp-tag, .bcp-label, .bcp-num, .bcp-chip, .bcp-btn, .bcp-badge,
+  .profile-stat-box strong, .profile-games-donut-inner strong,
+  .profile-win-rate strong, .profile-collection-unlocked strong,
+  .profile-collection-stat strong) {
+  font-family: var(--font-mono);
 }
