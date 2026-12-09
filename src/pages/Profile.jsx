@@ -75,163 +75,136 @@ export default function Profile() {
   ];
 
   return (
-    <div className="bcp-page min-h-screen bg-background px-4 py-8 sm:px-6">
-      <div className="mx-auto w-full max-w-2xl space-y-4">
-        <div className="flex items-center justify-between">
+    <div className="bcp-page min-h-screen bg-background px-3 py-5 pt-safe pb-safe sm:px-5 lg:px-7">
+      <div className="mx-auto w-full max-w-7xl">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <Link to="/" className="font-display text-[13px] font-bold tracking-[0.22em] text-foreground">
             SHOKD
           </Link>
           <div className="flex items-center gap-2">
-            {isDeveloper && (
-              <Link
-                to="/admin"
-                className="bcp-chip"
-              >
-                Admin
-              </Link>
-            )}
-            <Link
-              to="/friends"
-              className="bcp-chip"
-            >
-              Friends
-            </Link>
-            <Link
-              to="/history"
-              className="bcp-chip"
-            >
-              History
-            </Link>
-            <Link
-              to="/play"
-              className="bcp-chip bcp-chip-on"
-            >
-              Play
-            </Link>
-            <button
-              type="button"
-              onClick={() => logout()}
-              className="bcp-chip"
-            >
-              Sign out
-            </button>
+            {isDeveloper && <Link to="/admin" className="bcp-chip">Admin</Link>}
+            <Link to="/play" className="bcp-chip bcp-chip-on">Play</Link>
+            <button type="button" onClick={() => logout()} className="bcp-chip">Sign out</button>
           </div>
         </div>
 
-        <div className={CARD}>
-          <p className="bcp-tag">Player record</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <h1 className="bcp-title">
-              {profile?.display_name || user?.full_name || 'Player'}
-            </h1>
-            {isDeveloper && (
-              <span className="rounded-full border border-primary/40 bg-primary/[0.08] px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-primary">
-                Developer
-              </span>
-            )}
-          </div>
-          <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">{user?.email}</p>
+        <div className="grid gap-4 lg:grid-cols-[190px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)]">
+          <aside className="lg:sticky lg:top-5 lg:self-start">
+            <div className="mb-3 px-1">
+              <p className="font-heading text-lg font-semibold tracking-tight">
+                {profile?.display_name || user?.full_name || 'Player'}
+                <span className="ml-2 text-sm" aria-hidden="true">✏️</span>
+              </p>
+              <p className="mt-0.5 break-all font-mono text-[9px] text-muted-foreground">{user?.email}</p>
+            </div>
+            <nav aria-label="Profile sections" className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
+              <Link to="/profile" aria-current="page" className="bcp-chip bcp-chip-on min-w-[112px] justify-center py-3 lg:w-full">Overview</Link>
+              <Link to="/friends" className="bcp-chip min-w-[112px] justify-center py-3 lg:w-full">Friends</Link>
+              <Link to="/deck" className="bcp-chip min-w-[112px] justify-center py-3 lg:w-full">Collection</Link>
+              <Link to="/achievements" className="bcp-chip min-w-[112px] justify-center py-3 lg:w-full">Achievements</Link>
+              <Link to="/settings" className="bcp-chip min-w-[112px] justify-center py-3 lg:w-full">Settings</Link>
+            </nav>
+          </aside>
 
-          {loading ? (
-            <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              Loading stats&hellip;
-            </p>
-          ) : (
-            <div className="mt-5 grid grid-cols-3 gap-2">
-              {stats.map((stat) => (
-                <div key={stat.label} className="bcp-tile px-3 py-3">
-                  <p
-                    className={cn(
-                      'font-mono text-[19px] font-semibold tabular-nums',
-                      stat.tone || 'text-foreground'
-                    )}
-                  >
-                    {stat.value}
-                  </p>
-                  <p className="mt-0.5 font-mono text-[8.5px] uppercase tracking-[0.16em] text-muted-foreground">
-                    {stat.label}
-                  </p>
+          <main className="min-w-0 space-y-4">
+            <section className={CARD}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="bcp-tag">Player overview</p>
+                  <h1 className="bcp-title mt-2">
+                    {profile?.display_name || user?.full_name || 'Player'}
+                  </h1>
+                  {isDeveloper && (
+                    <span className="mt-2 inline-flex rounded-full border border-primary/40 bg-primary/[0.08] px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-primary">
+                      Developer
+                    </span>
+                  )}
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
+                <Link to="/history" className="bcp-chip">Match history</Link>
+              </div>
 
-        {form && (
-          <div className={CARD}>
-            <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-muted-foreground">Settings</p>
-
-            <label className="mt-4 block font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
-              Display name
-            </label>
-            <input
-              value={form.display_name}
-              onChange={(e) => {
-                setSaved(false);
-                setForm({ ...form, display_name: e.target.value });
-              }}
-              maxLength={24}
-              placeholder="Your name"
-              className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2.5 font-heading text-[13px] outline-none placeholder:text-muted-foreground/40 focus:border-primary/60"
-            />
-
-            <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
-              Default mode
-            </p>
-            <div className="mt-1.5 grid grid-cols-3 gap-2">
-              {MODES.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => {
-                    setSaved(false);
-                    setForm({ ...form, default_mode: option.id });
-                  }}
-                  className={cn('bcp-chip py-2.5', form.default_mode === option.id && 'bcp-chip-on')}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-
-            <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
-              Default bot difficulty
-            </p>
-            <div className="mt-1.5 grid grid-cols-3 gap-2">
-              {Object.keys(DIFFICULTY_LABELS).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    setSaved(false);
-                    setForm({ ...form, default_difficulty: id });
-                  }}
-                  className={cn('bcp-chip py-2.5', form.default_difficulty === id && 'bcp-chip-on')}
-                >
-                  {DIFFICULTY_LABELS[id]}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-5 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={saving}
-                className="bcp-btn"
-              >
-                {saving ? 'Saving\u2026' : 'Save settings'}
-              </button>
-              {saved && (
-                <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-primary">Saved</span>
+              {loading ? (
+                <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Loading stats&hellip;
+                </p>
+              ) : (
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                  {[
+                    { label: 'Games', value: games },
+                    { label: 'Wins', value: wins, tone: 'text-primary' },
+                    { label: 'Losses', value: losses, tone: 'text-opponent' },
+                    { label: 'Win rate', value: `${rate}%` },
+                    { label: 'Current streak', value: profile?.streak || 0 },
+                    { label: 'Best streak', value: profile?.best_streak || 0 },
+                  ].map((stat) => (
+                    <div key={stat.label} className="bcp-tile min-h-[104px] px-4 py-4">
+                      <p className={cn('font-mono text-2xl font-semibold tabular-nums', stat.tone || 'text-foreground')}>
+                        {stat.value}
+                      </p>
+                      <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
+                        {stat.label}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               )}
-            </div>
-          </div>
-        )}
+              <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
+                Units deployed, units overloaded, and match-duration records will appear here once those events are tracked by the game.
+              </p>
+            </section>
 
-        <DiscordLinkPanel user={user} />
-
-        <DeleteAccountCard email={user?.email} />
+            {form && (
+              <section className={CARD}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="bcp-tag">Account preferences</p>
+                    <h2 className="mt-1 font-heading text-lg font-medium">Quick settings</h2>
+                  </div>
+                  <Link to="/settings" className="bcp-chip">All settings</Link>
+                </div>
+                <label className="mt-4 block font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Display name
+                </label>
+                <input
+                  value={form.display_name}
+                  onChange={(e) => {
+                    setSaved(false);
+                    setForm({ ...form, display_name: e.target.value });
+                  }}
+                  maxLength={24}
+                  placeholder="Your name"
+                  className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2.5 font-heading text-[13px] outline-none placeholder:text-muted-foreground/40 focus:border-primary/60"
+                />
+                <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Default mode</p>
+                <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {MODES.map((option) => (
+                    <button key={option.id} type="button"
+                      onClick={() => { setSaved(false); setForm({ ...form, default_mode: option.id }); }}
+                      className={cn('bcp-chip py-2.5', form.default_mode === option.id && 'bcp-chip-on')}>
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Default bot difficulty</p>
+                <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {Object.keys(DIFFICULTY_LABELS).map((id) => (
+                    <button key={id} type="button"
+                      onClick={() => { setSaved(false); setForm({ ...form, default_difficulty: id }); }}
+                      className={cn('bcp-chip py-2.5', form.default_difficulty === id && 'bcp-chip-on')}>
+                      {DIFFICULTY_LABELS[id]}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-5 flex items-center gap-3">
+                  <button type="button" onClick={handleSave} disabled={saving} className="bcp-btn">
+                    {saving ? 'Saving&hellip;' : 'Save settings'}
+                  </button>
+                  {saved && <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-primary">Saved</span>}
+                </div>
+              </section>
+            )}
+          </main>
+        </div>
       </div>
     </div>
   );
