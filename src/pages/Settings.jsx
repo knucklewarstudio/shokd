@@ -3,6 +3,7 @@ import DiscordLinkPanel from '@/components/profile/DiscordLinkPanel';
 import DeleteAccountCard from '@/components/profile/DeleteAccountCard';
 import ProfileSectionLayout from '@/components/profile/ProfileSectionLayout';
 import AudioSettingsPanel from '@/components/settings/AudioSettingsPanel';
+import '@/styles/broadcast-pages.css';
 
 export default function Settings() {
   const { user } = useAuth();
