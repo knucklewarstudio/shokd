@@ -1,4 +1,3 @@
-import { supabase } from '@/api/supabaseClient';
 import { CARDS } from './cards';
 import { MAX_COPIES } from './deckStore';
 import { supabaseDecks } from './supabaseDecks';
@@ -31,7 +30,6 @@ export function deckFromRecord(record) {
   }
 }
 
-const deckForSupabase = (deck) => Object.entries(sanitizeDeck(deck));
 
 export async function listDecks(user) {
   if (!user?.email) return [];
