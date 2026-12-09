@@ -1,4 +1,4 @@
-import { Lock, Minus, Plus } from 'lucide-react';
+import { Lock, Minus, Plus, Star } from 'lucide-react';
 import { CARDS } from '@/game/cards';
 import { MAX_COPIES } from '@/game/deckStore';
 import { cn } from '@/lib/utils';
@@ -17,7 +17,7 @@ const TYPE_INK = {
   Infrastructure: 'text-amber-400/70',
 };
 
-export default function DeckCard({ cardId, count, deckFull, locked, onChange }) {
+export default function DeckCard({ cardId, count, deckFull, locked, favorite, onToggleFavorite, onChange }) {
   const card = CARDS[cardId];
   if (!card) return null;
 
@@ -47,6 +47,9 @@ export default function DeckCard({ cardId, count, deckFull, locked, onChange }) 
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
+          <button type="button" aria-label={favorite ? `Remove ${card.name} as favorite card` : `Set ${card.name} as favorite card`} aria-pressed={favorite} onClick={() => onToggleFavorite?.(card.id)} className={cn("flex h-6 w-6 items-center justify-center rounded-md border transition-colors", favorite ? "border-primary/50 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/40 hover:text-primary")}>
+            <Star className="h-3 w-3" fill={favorite ? "currentColor" : "none"} />
+          </button>
           <button
             type="button"
             aria-label={`Remove one ${card.name}`}
