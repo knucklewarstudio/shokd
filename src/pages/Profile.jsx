@@ -65,14 +65,7 @@ export default function Profile() {
   const wins = profile?.wins || 0;
   const losses = profile?.losses || 0;
   const rate = games ? Math.round((wins / games) * 100) : 0;
-  const stats = [
-    { label: 'Matches', value: games },
-    { label: 'Wins', value: wins, tone: 'text-primary' },
-    { label: 'Losses', value: losses, tone: 'text-opponent' },
-    { label: 'Win rate', value: `${rate}%` },
-    { label: 'Streak', value: profile?.streak || 0 },
-    { label: 'Best streak', value: profile?.best_streak || 0 },
-  ];
+
 
   return (
     <div className="bcp-page min-h-screen bg-background px-3 py-5 pt-safe pb-safe sm:px-5 lg:px-7">
@@ -203,6 +196,8 @@ export default function Profile() {
                 </div>
               </section>
             )}
+            <DiscordLinkPanel user={user} />
+            <DeleteAccountCard email={user?.email} />
           </main>
         </div>
       </div>
