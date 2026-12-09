@@ -57,14 +57,14 @@
 @media(max-width:760px){.profile-win-rate{grid-column:1;grid-row:auto}.profile-overview-links{grid-column:1;grid-row:auto}}
 
 
-/* Typography only: match the deck-builder type system without changing layout geometry. */
+/* Typography only: match the Achievements page type system without changing layout geometry. */
 .profile-mockup-shell {
   font-family: var(--font-body);
 }
 
-/* Inter is used for headlines, labels, card names, and descriptive copy. */
-.profile-mockup-shell :is(h1, h2, h3, h4, h5, h6, .bcp-title) {
-  font-family: var(--font-body);
+/* Space Grotesk carries headings and prominent player/card names. */
+.profile-mockup-shell :is(h1, h2, h3, h4, h5, h6, .bcp-title, .profile-mockup-player) {
+  font-family: var(--font-heading);
 }
 
 /* Technical UI uses the site's existing JetBrains Mono face. */
