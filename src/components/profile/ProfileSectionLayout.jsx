@@ -14,7 +14,7 @@ const SECTIONS = [
 export default function ProfileSectionLayout({ active, children, displayName }) {
   const { user, logout } = useAuth();
   const name = displayName || user?.user_metadata?.display_name || user?.full_name || user?.email?.split('@')[0] || 'Player';
-  const initials = name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'P';
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'P';
 
   return (
     <div className="profile-mockup-shell min-h-screen">
