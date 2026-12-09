@@ -63,6 +63,27 @@ export default function AdminAccounts() {
     );
   }, [users, query]);
 
+  async function sendMagicLink(person) {
+    if (!person.email) return;
+    setBusy(person.email);
+    setNote('');
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-accounts', {
+        body: {
+          action: 'sendMagicLink',
+          email: person.email,
+        },
+      });
+      if (error) throw new Error(await getFunctionErrorMessage(error));
+      if (!data?.sent) throw new Error('Supabase did not confirm the magic-link request');
+      setNote(`Magic-link email requested for ${person.email}. Ask the tester to check their inbox and spam folder.`);
+    } catch (err) {
+      setNote(err.message || 'Could not request a magic link');
+    } finally {
+      setBusy('');
+    }
+  }
+
   async function adjust(person, sign) {
     const delta = sign * Math.abs(Math.floor(Number(amount) || 0));
     if (!delta) return;
@@ -167,8 +188,16 @@ export default function AdminAccounts() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-[13px] tabular-nums text-primary">{wallet?.credits || 0}</span>
+                  <button
+                    type="button"
+                    onClick={() => sendMagicLink(person)}
+                    disabled={busy === person.email || loading || !person.email}
+                    className={cn(CHIP, 'border-primary/40 text-primary hover:bg-primary/10 disabled:opacity-40')}
+                  >
+                    {busy === person.email ? 'Working…' : 'Send link'}
+                  </button>
                   <button
                     type="button"
                     onClick={() => adjust(person, 1)}
