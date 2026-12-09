@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useAuth } from '@/lib/AuthContext';
+import ProfileSectionLayout from '@/components/profile/ProfileSectionLayout';
 import MobileHeader from '@/components/MobileHeader';
 import PullToRefresh from '@/components/PullToRefresh';
 import IncomingInvites from '@/components/friends/IncomingInvites';
@@ -237,7 +238,8 @@ export default function Friends() {
   }
 
   return (
-    <div className="bcp-page min-h-screen bg-background px-4 py-8 pt-safe pb-safe sm:px-6">
+    <ProfileSectionLayout active="friends">
+      <div className="bcp-page min-h-screen bg-background px-4 py-8 pt-safe pb-safe sm:px-6">
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <div className="flex items-center justify-between gap-2">
           <MobileHeader title="Friends" />
@@ -429,5 +431,6 @@ export default function Friends() {
         </PullToRefresh>
       </div>
     </div>
+    </ProfileSectionLayout>
   );
 }
