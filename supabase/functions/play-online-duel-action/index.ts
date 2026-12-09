@@ -77,7 +77,7 @@ Deno.serve(async (req: Request) => {
           handIndex: action.handIndex,
           row: action.row,
           col: action.col,
-          cardId: state.hand?.[side]?.[action.handIndex] ?? null,
+          cardId: state.hand?.[side]?.[Number(action.handIndex)] ?? null,
           reason: reason || 'ENGINE_RULE_REJECTED',
         } : { reason: 'ENGINE_RULE_REJECTED' }),
       });
