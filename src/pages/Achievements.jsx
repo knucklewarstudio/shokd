@@ -86,124 +86,110 @@ export default function Achievements() {
   const crates = data?.crates?.length || 0;
   const unlocked = data?.unlocked?.length || 0;
   const revealedCard = revealed && revealed !== 'empty' ? CARDS[revealed] : null;
+  const claimedCount = data?.achievements?.filter((a) => a.claimed).length || 0;
+  const completedCount = data?.achievements?.filter((a) => a.done).length || 0;
 
   return (
     <ProfileSectionLayout active="achievements">
-      <div className="bcp-page min-h-screen bg-background px-4 py-8 pt-safe pb-safe sm:px-6">
-      <div className="mx-auto w-full max-w-3xl space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <MobileHeader title="Achievements" />
-          <div className="flex items-center gap-2">
-            <Link
-              to="/friends"
-              className="bcp-chip"
-            >
-              Friends
-            </Link>
-            <Link
-              to="/deck"
-              className="bcp-chip"
-            >
-              Deck
-            </Link>
-            <Link
-              to="/play"
-              className="bcp-chip bcp-chip-on"
-            >
-              Play
-            </Link>
+      <div className="bcp-page profile-achievements-page min-h-screen bg-background px-4 py-8 pt-safe pb-safe sm:px-6">
+        <div className="mx-auto w-full max-w-3xl space-y-4">
+          <div className="profile-achievements-topbar">
+            <MobileHeader title="Achievements" />
+            <nav className="profile-achievements-links" aria-label="Quick links">
+              <Link to="/friends" className="bcp-chip">Friends</Link>
+              <Link to="/deck" className="bcp-chip">Deck</Link>
+              <Link to="/play" className="bcp-chip bcp-chip-on">Play</Link>
+            </nav>
           </div>
-        </div>
 
-        <PullToRefresh onRefresh={refresh} className="space-y-4">
-        <div className={CARD}>
-          <p className="bcp-tag">Progression</p>
-          <h1 className="bcp-title mt-3">Achievements</h1>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
-            Complete an achievement to claim a Supply crate, then open it to unlock one of the{' '}
-            {totalLocked()} collector cards for your deck.
-          </p>
-
-          {!isAuthenticated ? (
-            <Link
-              to="/login?returnTo=%2Fachievements"
-              className="bcp-btn mt-4"
-            >
-              Sign in to track achievements
-            </Link>
-          ) : (
-            <>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                <div className="bcp-tile px-2.5 py-2">
-                  <p className="font-mono text-[15px] font-semibold tabular-nums text-primary">{crates}</p>
-                  <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">Crates</p>
-                </div>
-                <div className="bcp-tile px-2.5 py-2">
-                  <p className="font-mono text-[15px] font-semibold tabular-nums text-foreground">
-                    {unlocked}/{totalLocked()}
-                  </p>
-                  <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">Cards</p>
-                </div>
-                <div className="bcp-tile px-2.5 py-2">
-                  <p className="font-mono text-[15px] font-semibold tabular-nums text-foreground">
-                    {data?.achievements?.filter((a) => a.claimed).length || 0}
-                  </p>
-                  <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">Claimed</p>
-                </div>
+          <PullToRefresh onRefresh={refresh} className="profile-achievements-stack">
+            <section className={CARD + ' profile-achievements-hero'}>
+              <div className="profile-achievements-hero-copy">
+                <p className="bcp-tag">PROGRESSION SYSTEM <span>/ FIELD RECORD</span></p>
+                <h1 className="bcp-title mt-3">Achievements</h1>
+                <p className="profile-achievements-description">
+                  Complete objectives to earn Supply crates. Open them to unlock collector cards for your deck.
+                </p>
               </div>
 
-              <button
-                type="button"
-                onClick={handleOpen}
-                disabled={!crates || busy}
-                className="bcp-btn bcp-btn-ghost mt-3 w-full py-2.5"
-              >
-                {crates ? `Open a ${crateSetName(data?.crates?.[0])} crate (${crates})` : 'No crates to open'}
-              </button>
+              {!isAuthenticated ? (
+                <Link to="/login?returnTo=%2Fachievements" className="bcp-btn mt-4">
+                  Sign in to track achievements
+                </Link>
+              ) : (
+                <>
+                  <div className="profile-achievement-metrics">
+                    <div className="bcp-tile">
+                      <p className="profile-metric-value">{crates}</p>
+                      <p className="profile-metric-label">Available crates</p>
+                    </div>
+                    <div className="bcp-tile">
+                      <p className="profile-metric-value">{unlocked}<span>/{totalLocked()}</span></p>
+                      <p className="profile-metric-label">Cards collected</p>
+                    </div>
+                    <div className="bcp-tile">
+                      <p className="profile-metric-value">{claimedCount}<span>/{data?.achievements?.length || 0}</span></p>
+                      <p className="profile-metric-label">Crates claimed</p>
+                    </div>
+                  </div>
 
-              {revealed === 'empty' && (
-                <p className="mt-2 text-[11.5px] text-muted-foreground">
-                  Every collector card in that crate is already in your collection.
-                </p>
-              )}
-
-              {revealedCard && (
-                <div className="bcp-panel bcp-panel-s mt-3 px-3.5 py-3">
-                  <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-primary">Unlocked</p>
-                  <p className="mt-1 font-heading text-[13px] font-medium tracking-tight">
-                    {revealedCard.name}
-                    <span className="ml-2 font-mono text-[8.5px] uppercase tracking-[0.14em] text-muted-foreground">
-                      {revealedCard.type} &middot; {revealedCard.cost} volt
-                    </span>
-                  </p>
-                  <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground">{revealedCard.text}</p>
-                  <Link
-                    to="/deck"
-                    className="mt-2 inline-block font-mono text-[9px] uppercase tracking-[0.16em] text-primary underline-offset-4 hover:underline"
+                  <button
+                    type="button"
+                    onClick={handleOpen}
+                    disabled={!crates || busy}
+                    className="bcp-btn bcp-btn-ghost profile-open-crate"
                   >
-                    Add it to a deck &rarr;
-                  </Link>
-                </div>
-              )}
-            </>
-          )}
-        </div>
+                    <span>{crates ? `Open a ${crateSetName(data?.crates?.[0])} crate` : 'No crates available'}</span>
+                    <span className="profile-open-crate-count">{crates ? `× ${crates}` : 'SUPPLY BAY EMPTY'}</span>
+                  </button>
 
-        {isAuthenticated && (
-          <div className="space-y-2">
-            {(data?.achievements || []).map((achievement) => (
-              <AchievementRow
-                key={achievement.id}
-                achievement={achievement}
-                busy={busy}
-                onClaim={handleClaim}
-              />
-            ))}
-          </div>
-        )}
-        </PullToRefresh>
+                  {revealed === 'empty' && (
+                    <p className="mt-2 text-muted-foreground">
+                      Every collector card in that crate is already in your collection.
+                    </p>
+                  )}
+
+                  {revealedCard && (
+                    <div className="bcp-panel bcp-panel-s profile-unlocked-card">
+                      <p className="profile-eyebrow">CARD ACQUIRED</p>
+                      <p className="profile-unlocked-card-name">
+                        {revealedCard.name}
+                        <span>{revealedCard.type} · {revealedCard.cost} volt</span>
+                      </p>
+                      <p className="profile-unlocked-card-text">{revealedCard.text}</p>
+                      <Link to="/deck" className="profile-unlocked-card-link">
+                        Add it to a deck <span aria-hidden="true">↗</span>
+                      </Link>
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+
+            {isAuthenticated && (
+              <section className="profile-achievement-list-section">
+                <div className="profile-achievement-list-heading">
+                  <div>
+                    <p className="profile-eyebrow">OBJECTIVE TRACKER</p>
+                    <h2>Field achievements</h2>
+                  </div>
+                  <span>{completedCount} COMPLETE</span>
+                </div>
+                <div className="profile-achievement-list">
+                  {(data?.achievements || []).map((achievement) => (
+                    <AchievementRow
+                      key={achievement.id}
+                      achievement={achievement}
+                      busy={busy}
+                      onClaim={handleClaim}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+          </PullToRefresh>
+        </div>
       </div>
-    </div>
     </ProfileSectionLayout>
   );
 }

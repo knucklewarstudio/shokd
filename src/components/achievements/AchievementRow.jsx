@@ -2,55 +2,57 @@ import { cn } from '@/lib/utils';
 
 export default function AchievementRow({ achievement, busy, onClaim }) {
   const { name, desc, goal, progress, done, claimed, set } = achievement;
-  const pct = Math.min(100, Math.round((progress / goal) * 100));
+  const pct = goal > 0 ? Math.min(100, Math.round((progress / goal) * 100)) : 0;
+  const complete = done || claimed;
 
   return (
-    <div
+    <article
       className={cn(
-        'bcp-panel bcp-panel-s px-3.5 py-3',
-        done || claimed ? '' : 'bcp-panel-n'
+        'bcp-panel bcp-panel-s achievement-card',
+        complete ? 'is-complete' : 'is-in-progress',
+        claimed && 'is-claimed'
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <p className="font-heading text-[12.5px] font-medium tracking-tight">{name}</p>
-            {set === 'robots' && (
-              <span className="rounded-full border border-accent/40 px-1.5 py-[1px] font-mono text-[7.5px] uppercase tracking-[0.14em] text-accent">
-                Robots
-              </span>
-            )}
+      <div className="achievement-card-marker" aria-hidden="true">
+        {complete ? '✓' : '◇'}
+      </div>
+      <div className="achievement-card-content">
+        <div className="achievement-card-topline">
+          <div className="achievement-card-title-group">
+            <h3>{name}</h3>
+            {set === 'robots' && <span className="achievement-set-tag">ROBOTS</span>}
           </div>
-          <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">{desc}</p>
+
+          {claimed ? (
+            <span className="achievement-status is-claimed">CLAIMED</span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onClaim(achievement.id)}
+              disabled={!done || busy}
+              className="achievement-claim-button"
+            >
+              {done ? 'Claim crate' : 'In progress'}
+            </button>
+          )}
         </div>
 
-        {claimed ? (
-          <span className="shrink-0 rounded-full border border-primary/40 px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.14em] text-primary">
-            Claimed
-          </span>
-        ) : (
-          <button
-            type="button"
-            onClick={() => onClaim(achievement.id)}
-            disabled={!done || busy}
-            className="shrink-0 rounded-lg border border-primary/50 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-primary transition-colors hover:bg-primary/10 disabled:border-border disabled:text-muted-foreground/50 disabled:hover:bg-transparent"
-          >
-            Claim crate
-          </button>
-        )}
-      </div>
+        <p className="achievement-card-description">{desc}</p>
 
-      <div className="mt-2 flex items-center gap-2">
-        <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/[0.06]">
+        <div className="achievement-progress-row">
           <div
-            className="h-full bg-primary transition-all duration-500"
-            style={{ width: `${pct}%` }}
-          />
+            className="achievement-progress-track"
+            role="progressbar"
+            aria-label={`${name} progress`}
+            aria-valuemin={0}
+            aria-valuemax={goal}
+            aria-valuenow={Math.min(progress, goal)}
+          >
+            <div className="achievement-progress-fill" style={{ width: `${pct}%` }} />
+          </div>
+          <span className="achievement-progress-count">{Math.min(progress, goal)}/{goal}</span>
         </div>
-        <span className="font-mono text-[9px] tabular-nums text-muted-foreground">
-          {Math.min(progress, goal)}/{goal}
-        </span>
       </div>
-    </div>
+    </article>
   );
 }
