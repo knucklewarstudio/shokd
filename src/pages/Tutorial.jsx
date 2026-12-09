@@ -35,10 +35,14 @@ function createTrainingGame() {
     scenario: 'standard',
     map: 'open',
   });
-  // A consistent opening makes the first exercises teachable instead of random.
   state.hand.player = [...OPENING_HAND];
   state.deck.player = ['livewire', 'microcell', 'arcwarden', 'earthwire', 'dynamo', 'shocktrooper', 'livewire', 'arcwarden'];
   return state;
+}
+
+function tutorialReducer(state, action) {
+  if (action.type === 'RESET_TUTORIAL') return createTrainingGame();
+  return gameReducer(state, action);
 }
 
 const LESSONS = [
@@ -47,7 +51,7 @@ const LESSONS = [
     eyebrow: '01 / DEPLOYMENT',
     instruction: 'Select Livewire in your hand, then choose a highlighted empty Node next to your Home Base. Your Unit becomes a new point of control on the Grid.',
     explain: 'Units occupy Nodes, extend your deployment network, move, and attack. You can deploy to an empty Node adjacent to your Home Base or one of your objects.',
-    done: (state) => state.objects.some((object) => object.owner === 'player' && object.kind === 'unit'),
+    done: (state, progress) => progress.deploy || state.objects.some((object) => object.owner === 'player' && object.kind === 'unit'),
     success: 'Unit deployed. You have established a foothold on the Grid.',
   },
   {
@@ -55,7 +59,7 @@ const LESSONS = [
     eyebrow: '02 / VOLTAGE ECONOMY',
     instruction: 'Choose Micro Cell, then select the Node occupied by your Livewire. Generators attach to a friendly Unit’s Node and increase your future Voltage.',
     explain: 'Voltage is your resource. You gain base Voltage and income from occupied Nodes, Generators, and other effects at the start of your turn. Micro Cell costs 1 and adds +1 Voltage each turn.',
-    done: (state) => state.objects.some((object) => object.owner === 'player' && object.kind === 'generator'),
+    done: (state, progress) => progress.generator || state.objects.some((object) => object.owner === 'player' && object.kind === 'generator'),
     success: 'Generator installed. Your economy will now scale each turn.',
   },
   {
@@ -63,7 +67,7 @@ const LESSONS = [
     eyebrow: '03 / POSITIONING',
     instruction: 'Select your Livewire on the Grid. Lime-highlighted Nodes are legal movement destinations. Move it one Node toward the enemy Home Base.',
     explain: 'A Unit can move to one adjacent Node once per turn. Diagonal movement counts as adjacent. Moving does not use its attack, so you may still attack afterward if a target is in range.',
-    done: (state) => state.objects.some((object) => object.owner === 'player' && object.kind === 'unit' && object.moved),
+    done: (state, progress) => progress.move || state.objects.some((object) => object.owner === 'player' && object.kind === 'unit' && object.moved),
     success: 'Movement complete. You can reposition and still attack in the same turn.',
   },
   {
@@ -71,7 +75,7 @@ const LESSONS = [
     eyebrow: '04 / COMBAT',
     instruction: 'Select a Unit with an available attack. Red-highlighted targets are in range. Select an enemy Unit, Infrastructure, or an exposed Home Base to strike.',
     explain: 'Amperage is damage; Capacity is durability. Damage reduces Capacity. When an object reaches 0 Capacity it is Overloaded and removed. Home Bases are attacked by adjacent Units.',
-    done: (state) => state.objects.some((object) => object.owner === 'player' && object.kind === 'unit' && object.attacked),
+    done: (state, progress) => progress.attack || state.unitKills.player > 0 || state.homes.bot.capacity < state.homeCapacity,
     success: 'Attack resolved. Check the combat log to see the damage and result.',
   },
   {
@@ -79,7 +83,7 @@ const LESSONS = [
     eyebrow: '05 / OVERCHARGE',
     instruction: 'Select one of your Units, then use Supercharge in the action panel. It costs 1 Voltage and adds +1 Amperage and +1 Capacity.',
     explain: 'You can Supercharge a Unit up to three times per turn. A Generator can also be Supercharged for 2 Voltage to permanently add +1 Voltage to its output once per turn.',
-    done: (state) => state.objects.some((object) => object.owner === 'player' && object.kind === 'unit' && object.chargeUsed > 0),
+    done: (state, progress) => progress.supercharge || state.objects.some((object) => object.owner === 'player' && object.kind === 'unit' && object.chargeUsed > 0),
     success: 'Supercharge complete. Your Unit now hits harder and can withstand more damage.',
   },
   {
@@ -92,8 +96,8 @@ const LESSONS = [
   },
 ];
 
-function getLessonIndex(state) {
-  const index = LESSONS.findIndex((lesson) => !lesson.done(state));
+function getLessonIndex(state, progress) {
+  const index = LESSONS.findIndex((lesson) => !lesson.done(state, progress));
   return index === -1 ? LESSONS.length - 1 : index;
 }
 
@@ -106,11 +110,12 @@ function isLegalCardTarget(state, card, row, col) {
 }
 
 export default function Tutorial() {
-  const [state, dispatch] = useReducer(gameReducer, undefined, createTrainingGame);
+  const [state, dispatch] = useReducer(tutorialReducer, undefined, createTrainingGame);
   const [selectedCard, setSelectedCard] = useState(null);
   const [selectedObject, setSelectedObject] = useState(null);
+  const [progress, setProgress] = useState({});
   const [feedback, setFeedback] = useState('Select Livewire from your hand to begin.');
-  const lessonIndex = getLessonIndex(state);
+  const lessonIndex = getLessonIndex(state, progress);
   const lesson = LESSONS[lessonIndex];
   const playerTurn = state.turn === 'player' && !state.winner;
 
@@ -127,8 +132,7 @@ export default function Tutorial() {
   const markers = useMemo(() => {
     const next = new Map();
     if (selectedCard !== null && playerTurn) {
-      const cardId = state.hand.player[selectedCard];
-      const card = CARDS[cardId];
+      const card = CARDS[state.hand.player[selectedCard]];
       if (card) {
         for (let row = 0; row < state.rows; row += 1) {
           for (let col = 0; col < state.cols; col += 1) {
@@ -164,7 +168,6 @@ export default function Tutorial() {
 
   function handleNode(row, col) {
     if (!playerTurn) return;
-    const key = `${row},${col}`;
 
     if (selectedCard !== null) {
       const cardId = state.hand.player[selectedCard];
@@ -181,6 +184,7 @@ export default function Tutorial() {
         return;
       }
       dispatch({ type: 'PLAY', owner: 'player', handIndex: selectedCard, row, col });
+      setProgress((current) => ({ ...current, ...(card.type === 'Generator' ? { generator: true } : { deploy: true }) }));
       setSelectedCard(null);
       setSelectedObject(null);
       setFeedback(`${card.name} deployed. ${card.type === 'Generator' ? 'Your future Voltage income has increased.' : 'Select it to inspect movement and attack options.'}`);
@@ -190,16 +194,24 @@ export default function Tutorial() {
     if (selected) {
       const target = attackTargets(state, selected).find((entry) => entry.row === row && entry.col === col);
       if (target) {
-        dispatch({ type: 'ATTACK', owner: 'player', uid: selected.uid, target });
-        setSelectedObject(null);
-        setFeedback('Attack committed. Watch the combat log for the damage result.');
-        return;
+        const next = applyAction(state, { type: 'ATTACK', owner: 'player', uid: selected.uid, target });
+        if (next !== state) {
+          dispatch({ type: 'ATTACK', owner: 'player', uid: selected.uid, target });
+          setProgress((current) => ({ ...current, attack: true }));
+          setSelectedObject(null);
+          setFeedback('Attack committed. Watch the combat log for the damage result.');
+          return;
+        }
       }
       if (selected.kind === 'unit' && canMoveTo(state, selected, row, col)) {
-        dispatch({ type: 'MOVE', owner: 'player', uid: selected.uid, row, col });
-        setSelectedObject(null);
-        setFeedback('Unit moved. It can still attack this turn if an enemy is in range.');
-        return;
+        const next = applyAction(state, { type: 'MOVE', owner: 'player', uid: selected.uid, row, col });
+        if (next !== state) {
+          dispatch({ type: 'MOVE', owner: 'player', uid: selected.uid, row, col });
+          setProgress((current) => ({ ...current, move: true }));
+          setSelectedObject(null);
+          setFeedback('Unit moved. It can still attack this turn if an enemy is in range.');
+          return;
+        }
       }
     }
 
@@ -215,13 +227,11 @@ export default function Tutorial() {
   }
 
   function restart() {
-    dispatch({ type: 'NEW_GAME', deck: TRAINING_DECK, mode: 'solo', difficulty: 'easy', scenario: 'standard', map: 'open' });
-    // NEW_GAME is randomized, so restore the teaching hand after the reducer resets the board.
-    window.setTimeout(() => {
-      setSelectedCard(null);
-      setSelectedObject(null);
-      setFeedback('Select Livewire from your hand to begin.');
-    }, 0);
+    dispatch({ type: 'RESET_TUTORIAL' });
+    setSelectedCard(null);
+    setSelectedObject(null);
+    setProgress({});
+    setFeedback('Select Livewire from your hand to begin.');
   }
 
   return (
@@ -253,7 +263,7 @@ export default function Tutorial() {
               <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-muted-foreground">Why it matters</p>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{lesson.explain}</p>
             </div>
-            <p className="mt-3 text-[10px] text-primary/90">{lesson.done(state) ? lesson.success : feedback}</p>
+            <p className="mt-3 text-[10px] text-primary/90">{lesson.done(state, progress) ? lesson.success : feedback}</p>
           </div>
 
           <aside className="rounded-2xl border border-border/70 bg-card/40 p-4">
@@ -261,10 +271,10 @@ export default function Tutorial() {
             <div className="mt-3 space-y-2">
               {LESSONS.map((item, index) => (
                 <div key={item.eyebrow} className="flex items-center gap-2 text-[10px]">
-                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border font-mono ${item.done(state) ? 'border-primary/50 bg-primary/10 text-primary' : index === lessonIndex ? 'border-primary text-primary' : 'border-border text-muted-foreground'}`}>
-                    {item.done(state) ? '✓' : index + 1}
+                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border font-mono ${item.done(state, progress) ? 'border-primary/50 bg-primary/10 text-primary' : index === lessonIndex ? 'border-primary text-primary' : 'border-border text-muted-foreground'}`}>
+                    {item.done(state, progress) ? '✓' : index + 1}
                   </span>
-                  <span className={item.done(state) ? 'text-foreground' : 'text-muted-foreground'}>{item.title}</span>
+                  <span className={item.done(state, progress) ? 'text-foreground' : 'text-muted-foreground'}>{item.title}</span>
                 </div>
               ))}
             </div>
@@ -285,8 +295,12 @@ export default function Tutorial() {
               voltage={state.voltage.player}
               canAct={playerTurn}
               onSupercharge={(uid) => {
-                dispatch({ type: 'SUPERCHARGE', owner: 'player', uid });
-                setFeedback('Supercharge applied. Amperage and Capacity increase by one.');
+                const next = applyAction(state, { type: 'SUPERCHARGE', owner: 'player', uid });
+                if (next !== state) {
+                  dispatch({ type: 'SUPERCHARGE', owner: 'player', uid });
+                  setProgress((current) => ({ ...current, supercharge: true }));
+                  setFeedback('Supercharge applied. Amperage and Capacity increase by one.');
+                }
               }}
               onClear={() => { setSelectedObject(null); setSelectedCard(null); }}
             />
