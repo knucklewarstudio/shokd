@@ -182,11 +182,12 @@
 /* ---- Holiday event ---------------------------------------------------- */
 
 html.holiday {
-  --primary: 352 84% 58%;
-  --primary-foreground: 0 0% 100%;
+  /* Keep --primary and --primary-foreground unchanged: the lime player
+     seat uses those tokens, so turning primary red makes it match the
+     opponent seat during the holiday event. Use accent/chart tokens for
+     the seasonal palette instead. */
   --accent: 146 62% 46%;
   --accent-foreground: 0 0% 100%;
-  --ring: 352 84% 58%;
   --chart-1: 352 84% 58%;
   --chart-2: 146 62% 46%;
 }
