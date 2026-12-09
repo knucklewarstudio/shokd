@@ -55,3 +55,13 @@
 
 @media(max-width:900px) and (min-width:761px){.profile-overview-grid{gap:18px}.profile-stat-grid{gap:16px 12px}}
 @media(max-width:760px){.profile-win-rate{grid-column:1;grid-row:auto}.profile-overview-links{grid-column:1;grid-row:auto}}
+
+
+/* Match the site's existing typography without changing layout geometry. */
+.profile-mockup-shell {
+  font-family: var(--font-body);
+}
+
+.profile-mockup-shell :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-heading);
+}
