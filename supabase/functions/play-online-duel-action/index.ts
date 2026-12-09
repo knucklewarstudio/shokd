@@ -1,4 +1,4 @@
-import { applyAction } from '../../../src/game/engine.js';
+import { applyAction, getPlayRejectionReason } from '../../../src/game/engine.js';
 import { authenticate, corsHeaders, json, readBody, UUID, loadCardCatalog, getMatch, playerState, publicMatch, errorResponse } from '../_shared/online-duel.ts';
 
 function sanitizeAction(raw: unknown, side: 'player' | 'bot') {
@@ -66,7 +66,27 @@ Deno.serve(async (req: Request) => {
     if (!action) return json({ error: 'The submitted game action is invalid.' }, 400);
 
     const next: Record<string, any> = applyAction(state, action as any) as Record<string, any>;
-    if (next === state) return json({ error: 'The game engine rejected that action.' }, 409);
+    if (next === state) {
+      const reason = getPlayRejectionReason(state, action);
+      console.warn('Online duel action rejected by game engine:', {
+        matchId,
+        seq: Number(expectedSeq),
+        side,
+        actionType: action.type,
+        ...(action.type === 'PLAY' ? {
+          handIndex: action.handIndex,
+          row: action.row,
+          col: action.col,
+          cardId: state.hand?.[side]?.[action.handIndex] ?? null,
+          reason: reason || 'ENGINE_RULE_REJECTED',
+        } : { reason: 'ENGINE_RULE_REJECTED' }),
+      });
+      return json({
+        error: 'The game engine rejected that action.',
+        code: 'ACTION_REJECTED',
+        reason: reason || 'ENGINE_RULE_REJECTED',
+      }, 409);
+    }
     next.seq = Number(expectedSeq) + 1;
 
     const { error: commitError } = await auth.service.rpc('commit_online_duel_action', {
