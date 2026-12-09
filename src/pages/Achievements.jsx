@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
+import ProfileSectionLayout from '@/components/profile/ProfileSectionLayout';
 import { CARDS } from '@/game/cards';
 import { totalLocked } from '@/game/unlocks';
 import { crateSetName, loadAchievementData, claimAchievement, openCrate } from '@/game/achievements';
@@ -87,7 +88,8 @@ export default function Achievements() {
   const revealedCard = revealed && revealed !== 'empty' ? CARDS[revealed] : null;
 
   return (
-    <div className="bcp-page min-h-screen bg-background px-4 py-8 pt-safe pb-safe sm:px-6">
+    <ProfileSectionLayout active="achievements">
+      <div className="bcp-page min-h-screen bg-background px-4 py-8 pt-safe pb-safe sm:px-6">
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <div className="flex items-center justify-between gap-2">
           <MobileHeader title="Achievements" />
@@ -202,5 +204,6 @@ export default function Achievements() {
         </PullToRefresh>
       </div>
     </div>
+    </ProfileSectionLayout>
   );
 }

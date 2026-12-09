@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CARD_LIBRARY, CARD_TYPES } from '@/game/cards';
 import { useAuth } from '@/lib/AuthContext';
+import ProfileSectionLayout from '@/components/profile/ProfileSectionLayout';
 import { createDeck, deckFromRecord, deleteDeck, listDecks, updateDeck } from '@/game/deckApi';
 import { isLockedCard, loadUnlocks, totalLocked } from '@/game/unlocks';
 import {
@@ -149,7 +150,8 @@ export default function Deck() {
   }
 
   return (
-    <div className="bcp-page min-h-screen bg-background pb-16">
+    <ProfileSectionLayout active="collection">
+      <div className="bcp-page min-h-screen bg-background pb-16">
       <header className="pt-safe sticky top-0 z-20 border-b border-border/70 bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
           <MobileHeader title="Deck builder" />
@@ -289,5 +291,6 @@ export default function Deck() {
         </div>
       </div>
     </div>
+    </ProfileSectionLayout>
   );
 }
