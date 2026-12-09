@@ -56,7 +56,7 @@ function Base44Register() {
       if (result?.access_token) {
         db.auth.setToken(result.access_token);
       }
-      window.location.href = safeReturnTo();
+      window.location.href = (import.meta.env.BASE_URL || '/') + 'tutorial';
     } catch (err) {
       setError(err.message || "Invalid verification code");
     } finally {
