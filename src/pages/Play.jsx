@@ -95,7 +95,7 @@ export default function Play() {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [paused, setPaused] = useState(false);
   const statsRef = useRef(false);
-  const usageMatchIdRef = useRef(globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random()));
+  const usageMatchIdRef = useRef(globalThis.crypto?.randomUUID?.() || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const n = Math.random() * 16 | 0; return (c === 'x' ? n : (n & 3 | 8)).toString(16); }));
 
   const online = stage === 'game' && !!match && !!onlineState;
   const state = online ? onlineState : localState;
