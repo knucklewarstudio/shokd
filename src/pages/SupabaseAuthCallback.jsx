@@ -17,11 +17,15 @@ export default function SupabaseAuthCallback(){
    if(!active)return;setEmail(data.user.email||'');setStatus('success');setMessage('Your email is verified and your Shokd login is ready.');
    const appBase=import.meta.env.BASE_URL||'/';
    const appBasePath=appBase.endsWith('/')?appBase:appBase+'/';
+   const isNewAccount = params.get('flow') === 'signup';
+   const postSignupDestination = appBasePath + 'tutorial';
    const destination=params.get('flow')==='recovery'
      ? appBasePath+'reset-password'
      : !data.user.user_metadata?.username
-       ? appBasePath+'complete-profile?returnTo='+encodeURIComponent(resolveAuthReturnTo(params.get('returnTo'),appBase))
-       : resolveAuthReturnTo(params.get('returnTo'),appBase);
+       ? appBasePath+'complete-profile?returnTo='+encodeURIComponent(isNewAccount ? postSignupDestination : resolveAuthReturnTo(params.get('returnTo'),appBase))
+       : isNewAccount
+         ? postSignupDestination
+         : resolveAuthReturnTo(params.get('returnTo'),appBase);
    window.setTimeout(()=>{if(active)window.location.assign(destination);},1200);
  }catch(error){if(!active)return;setStatus('error');setMessage(error.message||'Unable to complete sign-in.');}};
  finish();return()=>{active=false;};},[params]);
