@@ -460,3 +460,10 @@
 @media(prefers-reduced-motion:reduce) {
   .achievement-progress-fill,.profile-mockup-tab,.profile-overview-links a { transition:none; }
 }
+
+/* Keep refreshed panel spacing ahead of the legacy global profile panel rule. */
+.profile-mockup-content .profile-achievements-hero { padding: clamp(20px,3vw,30px) !important; }
+.profile-mockup-content .achievement-card { padding: 16px !important; }
+@media(max-width:760px) {
+  .profile-mockup-content .achievement-card { padding: 13px !important; }
+}
