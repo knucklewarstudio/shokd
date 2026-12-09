@@ -1,214 +1,340 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  applyAction,
+  attackTargets,
+  canDeploy,
+  canMoveTo,
+  createGame,
+  gameReducer,
+  generatorAt,
+  unitAt,
+} from '@/game/engine';
+import { CARDS } from '@/game/cards';
+import GridBoard from '@/components/game/GridBoard';
+import HandRail from '@/components/game/HandRail';
+import ActionBar from '@/components/game/ActionBar';
 
-const STEPS = [
-  {
-    eyebrow: '01 / OBJECTIVE',
-    title: 'Take down the enemy Home Base',
-    body: 'Shokd is a tactical battle across a shared Grid. Your main objective in Classic is to reduce the enemy Home Base to 0 Capacity while keeping your own online.',
-    task: 'Keep your Home Base protected while you build a route toward the opponent.',
-    takeaway: 'You do not need to destroy every enemy Unit. The Home Base is the target.',
-  },
-  {
-    eyebrow: '02 / THE GRID',
-    title: 'Every Node is a position',
-    body: 'The standard board is 9×9. Each Home Base sits on an edge. Units and Infrastructure occupy Nodes, and adjacent means any of the eight surrounding Nodes, including diagonals.',
-    task: 'Look for open Nodes that extend your line without leaving your Home Base exposed.',
-    takeaway: 'An occupied Node counts once for Voltage, even if a Generator is also placed there.',
-  },
-  {
-    eyebrow: '03 / ECONOMY',
-    title: 'Voltage pays for your plays',
-    body: 'In the Standard scenario, you begin with 3 Voltage. At the start of each turn, you gain 1 base Voltage, plus 1 for each Node you occupy, plus Generator output and other applicable bonuses. Other scenarios can change your starting Voltage and income.',
-    task: 'Expand onto another Node and build a Generator to increase the Voltage you receive on future turns.',
-    takeaway: 'The cost in the corner of each card is the Voltage you must spend to play it.',
-  },
-  {
-    eyebrow: '04 / DEPLOY',
-    title: 'Build outward with cards',
-    body: 'Select a card in your hand, then select a highlighted Node on the Grid. Units and Infrastructure deploy to a legal empty Node next to your Home Base or one of your objects. A Generator is placed on a Node you already occupy.',
-    task: 'Try opening with a low-cost Unit, then extend your line with another Unit.',
-    takeaway: 'Commands are different: select a Command, then choose a valid target for its effect.',
-  },
-  {
-    eyebrow: '05 / ACTIONS',
-    title: 'Move and attack with Units',
-    body: 'Select one of your Units. Highlighted lime Nodes show legal moves; red targets show what it can attack. A Unit can move to one adjacent Node once and attack once during your turn. You can move and still attack if a legal target is in range.',
-    task: 'Select a Unit, move it one Node closer to the enemy, then attack an adjacent enemy object if one is available.',
-    takeaway: 'Infrastructure cannot move, but it can attack adjacent enemy Units and Infrastructure. Generators do not attack.',
-  },
-  {
-    eyebrow: '06 / COMBAT',
-    title: 'Amperage versus Capacity',
-    body: 'Amperage is the damage an attacker deals. Capacity is how much damage an object can survive. When an object is overloaded, it is removed unless a property says otherwise. Units and Infrastructure can attack adjacent enemy Units or Infrastructure; a Unit next to an enemy Home Base can attack that Base.',
-    task: 'Compare the attacker’s Amperage with the target’s remaining Capacity before committing to a fight.',
-    takeaway: 'Card properties can change combat. Check the property text before attacking.',
-  },
-  {
-    eyebrow: '07 / POWER UP',
-    title: 'Supercharge key pieces',
-    body: 'Supercharging a Unit costs 1 Voltage and gives it +1 Amperage and +1 Capacity. You can do this up to 3 times per Unit per turn. Supercharging a Generator costs 2 Voltage and permanently increases its Voltage output by 1; each Generator can be boosted once per turn.',
-    task: 'Use Supercharge from the action panel after selecting a friendly Unit or Generator.',
-    takeaway: 'Supercharging a Unit makes it hit harder and survive longer. Boosting a Generator improves your future income.',
-  },
-  {
-    eyebrow: '08 / CLOSE IT OUT',
-    title: 'Protect your base and finish the match',
-    body: 'Keep defenders near important lanes, grow your Voltage economy, and create a safe route for attackers. In Classic, the first player to reduce the opposing Home Base to 0 Capacity wins. Other modes have their own objectives, such as holding Relay Nodes in Control.',
-    task: 'Before ending your turn, check for a useful move, attack, Command, or Supercharge.',
-    takeaway: 'Your turn’s actions reset when your next turn begins. Use the turn log to review what happened.',
-  },
+const TRAINING_DECK = [
+  ['livewire', 3],
+  ['microcell', 2],
+  ['arcwarden', 2],
+  ['earthwire', 2],
+  ['dynamo', 2],
+  ['shocktrooper', 1],
 ];
 
-const DEMO_CARDS = [
-  { name: 'Arc Warden', kind: 'UNIT', cost: '3 V', stats: '2 AMP / 3 CAP', note: 'Balanced frontline Unit' },
-  { name: 'Dynamo', kind: 'GENERATOR', cost: '2 V', stats: '+1 VOLTAGE', note: 'Place on a Node you occupy' },
-  { name: 'Ground Fault', kind: 'COMMAND', cost: '2 V', stats: '2 DAMAGE', note: 'Deal damage to an enemy object' },
-];
+const OPENING_HAND = ['livewire', 'microcell', 'arcwarden', 'earthwire'];
 
-function GridDiagram({ step }) {
-  const nodes = [
-    ['','','E-BASE','',''],
-    ['','','ENEMY','',''],
-    ['','','TARGET','',''],
-    ['','','ALLY','',''],
-    ['','','YOU','',''],
-  ];
-  const labels = {
-    'E-BASE': { short: 'BASE', style: 'border-rose-400/70 bg-rose-500/15 text-rose-300' },
-    ENEMY: { short: 'FOE', style: 'border-rose-400/60 bg-rose-500/10 text-rose-300' },
-    TARGET: { short: 'NODE', style: 'border-primary bg-primary/20 text-primary' },
-    ALLY: { short: 'UNIT', style: 'border-lime-400/70 bg-lime-500/15 text-lime-300' },
-    YOU: { short: 'HOME', style: 'border-lime-400/70 bg-lime-500/15 text-lime-300' },
-  };
-  return (
-    <div className="bcp-panel bcp-panel-n p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted-foreground">Grid preview</span>
-        <span className="font-mono text-[9px] text-muted-foreground">9 × 9 standard board</span>
-      </div>
-      <div className="mx-auto grid max-w-[270px] grid-cols-5 gap-1.5" aria-label="Illustrative Grid showing two Home Bases, Units and an open Node">
-        {nodes.flatMap((row, r) => row.map((node, col) => {
-          const item = labels[node];
-          const isFocus = node === (step === 1 ? 'TARGET' : step === 4 ? 'ALLY' : step === 5 ? 'ENEMY' : 'YOU');
-          return (
-            <div key={`${r}-${col}`} className={`flex aspect-square items-center justify-center rounded-md border text-[8px] font-mono transition-all ${item ? item.style : 'border-border/40 bg-white/[0.025] text-muted-foreground/30'} ${isFocus ? 'ring-2 ring-primary/50 ring-offset-1 ring-offset-[#080A0D]' : ''}`}>
-              {item?.short || '·'}
-            </div>
-          );
-        }))}
-      </div>
-      <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[9px] text-muted-foreground">
-        <span><i className="mr-1.5 inline-block h-2 w-2 rounded-sm bg-lime-400" />Your side</span>
-        <span><i className="mr-1.5 inline-block h-2 w-2 rounded-sm bg-rose-400" />Enemy side</span>
-        <span><i className="mr-1.5 inline-block h-2 w-2 rounded-sm bg-primary" />Focus Node</span>
-      </div>
-      <p className="mt-3 text-center text-[9px] leading-relaxed text-muted-foreground/70">Illustrative layout only. Actual Home Base and object positions depend on the match.</p>
-    </div>
-  );
+function createTrainingGame() {
+  const state = createGame({
+    deck: TRAINING_DECK,
+    opponentDeck: TRAINING_DECK,
+    mode: 'solo',
+    difficulty: 'easy',
+    scenario: 'standard',
+    map: 'open',
+  });
+  // A consistent opening makes the first exercises teachable instead of random.
+  state.hand.player = [...OPENING_HAND];
+  state.deck.player = ['livewire', 'microcell', 'arcwarden', 'earthwire', 'dynamo', 'shocktrooper', 'livewire', 'arcwarden'];
+  return state;
 }
 
-function CardExamples() {
-  return (
-    <div className="grid gap-2 sm:grid-cols-3">
-      {DEMO_CARDS.map((card) => (
-        <div key={card.name} className="bcp-panel bcp-panel-s p-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-heading text-[12px] font-semibold">{card.name}</span>
-            <span className="font-mono text-[9px] text-primary">{card.cost}</span>
-          </div>
-          <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.16em] text-muted-foreground">{card.kind}</p>
-          <p className="mt-1 text-[11px] font-medium">{card.stats}</p>
-          <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">{card.note}</p>
-        </div>
-      ))}
-    </div>
-  );
+const LESSONS = [
+  {
+    title: 'Deploy your first Unit',
+    eyebrow: '01 / DEPLOYMENT',
+    instruction: 'Select Livewire in your hand, then choose a highlighted empty Node next to your Home Base. Your Unit becomes a new point of control on the Grid.',
+    explain: 'Units occupy Nodes, extend your deployment network, move, and attack. You can deploy to an empty Node adjacent to your Home Base or one of your objects.',
+    done: (state) => state.objects.some((object) => object.owner === 'player' && object.kind === 'unit'),
+    success: 'Unit deployed. You have established a foothold on the Grid.',
+  },
+  {
+    title: 'Install a Generator',
+    eyebrow: '02 / VOLTAGE ECONOMY',
+    instruction: 'Choose Micro Cell, then select the Node occupied by your Livewire. Generators attach to a friendly Unit’s Node and increase your future Voltage.',
+    explain: 'Voltage is your resource. You gain base Voltage and income from occupied Nodes, Generators, and other effects at the start of your turn. Micro Cell costs 1 and adds +1 Voltage each turn.',
+    done: (state) => state.objects.some((object) => object.owner === 'player' && object.kind === 'generator'),
+    success: 'Generator installed. Your economy will now scale each turn.',
+  },
+  {
+    title: 'Move a Unit',
+    eyebrow: '03 / POSITIONING',
+    instruction: 'Select your Livewire on the Grid. Lime-highlighted Nodes are legal movement destinations. Move it one Node toward the enemy Home Base.',
+    explain: 'A Unit can move to one adjacent Node once per turn. Diagonal movement counts as adjacent. Moving does not use its attack, so you may still attack afterward if a target is in range.',
+    done: (state) => state.objects.some((object) => object.owner === 'player' && object.kind === 'unit' && object.moved),
+    success: 'Movement complete. You can reposition and still attack in the same turn.',
+  },
+  {
+    title: 'Attack an enemy',
+    eyebrow: '04 / COMBAT',
+    instruction: 'Select a Unit with an available attack. Red-highlighted targets are in range. Select an enemy Unit, Infrastructure, or an exposed Home Base to strike.',
+    explain: 'Amperage is damage; Capacity is durability. Damage reduces Capacity. When an object reaches 0 Capacity it is Overloaded and removed. Home Bases are attacked by adjacent Units.',
+    done: (state) => state.objects.some((object) => object.owner === 'player' && object.kind === 'unit' && object.attacked),
+    success: 'Attack resolved. Check the combat log to see the damage and result.',
+  },
+  {
+    title: 'Supercharge a Unit',
+    eyebrow: '05 / OVERCHARGE',
+    instruction: 'Select one of your Units, then use Supercharge in the action panel. It costs 1 Voltage and adds +1 Amperage and +1 Capacity.',
+    explain: 'You can Supercharge a Unit up to three times per turn. A Generator can also be Supercharged for 2 Voltage to permanently add +1 Voltage to its output once per turn.',
+    done: (state) => state.objects.some((object) => object.owner === 'player' && object.kind === 'unit' && object.chargeUsed > 0),
+    success: 'Supercharge complete. Your Unit now hits harder and can withstand more damage.',
+  },
+  {
+    title: 'Win the match',
+    eyebrow: '06 / PUT IT TOGETHER',
+    instruction: 'Keep expanding, build your Voltage income, and push a Unit next to the enemy Home Base. Attack the Base until its Capacity reaches zero.',
+    explain: 'Classic is won by destroying the opposing Home Base, not by eliminating every enemy Unit. Protect your own Base while creating a safe attacking lane.',
+    done: (state) => state.winner === 'player',
+    success: 'Victory. You have completed the guided match and learned the core turn loop.',
+  },
+];
+
+function getLessonIndex(state) {
+  const index = LESSONS.findIndex((lesson) => !lesson.done(state));
+  return index === -1 ? LESSONS.length - 1 : index;
+}
+
+function isLegalCardTarget(state, card, row, col) {
+  if (card.type === 'Generator') {
+    const host = unitAt(state, row, col);
+    return !!host && host.owner === 'player' && !generatorAt(state, row, col);
+  }
+  return canDeploy(state, 'player', row, col, card);
 }
 
 export default function Tutorial() {
-  const [stepIndex, setStepIndex] = useState(0);
-  const step = STEPS[stepIndex];
-  const progress = ((stepIndex + 1) / STEPS.length) * 100;
+  const [state, dispatch] = useReducer(gameReducer, undefined, createTrainingGame);
+  const [selectedCard, setSelectedCard] = useState(null);
+  const [selectedObject, setSelectedObject] = useState(null);
+  const [feedback, setFeedback] = useState('Select Livewire from your hand to begin.');
+  const lessonIndex = getLessonIndex(state);
+  const lesson = LESSONS[lessonIndex];
+  const playerTurn = state.turn === 'player' && !state.winner;
+
+  useEffect(() => {
+    if (state.turn !== 'bot' || state.winner) return undefined;
+    const timer = window.setTimeout(() => dispatch({ type: 'BOT_STEP' }), 520);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+
+  const selected = selectedObject
+    ? state.objects.find((object) => object.uid === selectedObject) || null
+    : null;
+
+  const markers = useMemo(() => {
+    const next = new Map();
+    if (selectedCard !== null && playerTurn) {
+      const cardId = state.hand.player[selectedCard];
+      const card = CARDS[cardId];
+      if (card) {
+        for (let row = 0; row < state.rows; row += 1) {
+          for (let col = 0; col < state.cols; col += 1) {
+            if (isLegalCardTarget(state, card, row, col)) next.set(`${row},${col}`, { highlight: 'move' });
+          }
+        }
+      }
+    } else if (selected && playerTurn) {
+      if (selected.kind === 'unit' && !selected.moved && !selected.deactivated) {
+        for (let row = 0; row < state.rows; row += 1) {
+          for (let col = 0; col < state.cols; col += 1) {
+            if (canMoveTo(state, selected, row, col)) next.set(`${row},${col}`, { highlight: 'move' });
+          }
+        }
+      }
+      if ((selected.kind === 'unit' || selected.kind === 'infrastructure') && !selected.attacked && !selected.deactivated) {
+        attackTargets(state, selected).forEach((target) => {
+          next.set(`${target.row},${target.col}`, { highlight: 'attack', target });
+        });
+      }
+      next.set(`${selected.row},${selected.col}`, { selected: true });
+    }
+    return next;
+  }, [state, selectedCard, selected, playerTurn]);
+
+  function handleCard(index) {
+    if (!playerTurn) return;
+    setSelectedObject(null);
+    setSelectedCard((current) => (current === index ? null : index));
+    const card = CARDS[state.hand.player[index]];
+    setFeedback(card ? `Choose a highlighted Node to play ${card.name}.` : 'Select a card to play.');
+  }
+
+  function handleNode(row, col) {
+    if (!playerTurn) return;
+    const key = `${row},${col}`;
+
+    if (selectedCard !== null) {
+      const cardId = state.hand.player[selectedCard];
+      const card = CARDS[cardId];
+      if (!card || !isLegalCardTarget(state, card, row, col)) {
+        setFeedback(card?.type === 'Generator'
+          ? 'Generators must be installed on a friendly Unit’s Node that has no Generator.'
+          : 'That Node is not a legal deployment point. Choose a highlighted Node.');
+        return;
+      }
+      const next = applyAction(state, { type: 'PLAY', owner: 'player', handIndex: selectedCard, row, col });
+      if (next === state) {
+        setFeedback('That play was not accepted. Check the Voltage cost and highlighted Nodes.');
+        return;
+      }
+      dispatch({ type: 'PLAY', owner: 'player', handIndex: selectedCard, row, col });
+      setSelectedCard(null);
+      setSelectedObject(null);
+      setFeedback(`${card.name} deployed. ${card.type === 'Generator' ? 'Your future Voltage income has increased.' : 'Select it to inspect movement and attack options.'}`);
+      return;
+    }
+
+    if (selected) {
+      const target = attackTargets(state, selected).find((entry) => entry.row === row && entry.col === col);
+      if (target) {
+        dispatch({ type: 'ATTACK', owner: 'player', uid: selected.uid, target });
+        setSelectedObject(null);
+        setFeedback('Attack committed. Watch the combat log for the damage result.');
+        return;
+      }
+      if (selected.kind === 'unit' && canMoveTo(state, selected, row, col)) {
+        dispatch({ type: 'MOVE', owner: 'player', uid: selected.uid, row, col });
+        setSelectedObject(null);
+        setFeedback('Unit moved. It can still attack this turn if an enemy is in range.');
+        return;
+      }
+    }
+
+    const object = state.objects.find((entry) => entry.row === row && entry.col === col && entry.owner === 'player' && !entry.pilotedBy);
+    if (object) {
+      setSelectedCard(null);
+      setSelectedObject(object.uid);
+      setFeedback(`${object.name} selected. Lime Nodes show movement; red Nodes show attack targets.`);
+    } else {
+      setSelectedObject(null);
+      setFeedback('Select one of your Units or a card in your hand.');
+    }
+  }
+
+  function restart() {
+    dispatch({ type: 'NEW_GAME', deck: TRAINING_DECK, mode: 'solo', difficulty: 'easy', scenario: 'standard', map: 'open' });
+    // NEW_GAME is randomized, so restore the teaching hand after the reducer resets the board.
+    window.setTimeout(() => {
+      setSelectedCard(null);
+      setSelectedObject(null);
+      setFeedback('Select Livewire from your hand to begin.');
+    }, 0);
+  }
 
   return (
-    <div className="bcp-page min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background pb-[190px] text-foreground">
       <header className="border-b border-border/60">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <Link to="/" className="font-display text-lg font-bold tracking-tight">SHOKD<span className="text-primary">.</span></Link>
-          <div className="flex items-center gap-3">
-            <span className="hidden font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground sm:inline">New player field guide</span>
-            <Link to="/play" className="bcp-chip">Skip to play</Link>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-3 sm:px-6">
+          <div>
+            <Link to="/" className="font-display text-sm font-bold tracking-[0.22em]">SHOKD<span className="text-primary">.</span></Link>
+            <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.22em] text-muted-foreground">Interactive field training</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="rounded-full border border-primary/30 px-2.5 py-1 font-mono text-[9px] text-primary">{state.voltage.player} VOLTAGE</span>
+            <button type="button" onClick={() => dispatch({ type: 'END_TURN', owner: 'player' })} disabled={!playerTurn} className="rounded-full bg-primary px-3.5 py-2 font-heading text-[11px] font-semibold text-primary-foreground disabled:opacity-35">End turn</button>
+            <button type="button" onClick={restart} className="rounded-full border border-border px-3 py-2 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Restart</button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
-        <div className="max-w-3xl">
-          <p className="bcp-tag">Training sequence / 8 lessons</p>
-          <h1 className="bcp-title mt-4">Learn the Grid.</h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">A quick guided introduction to the core systems. Work through the lessons in order, or jump to any topic whenever you need a refresher.</p>
-        </div>
-
-        <div className="mt-8 h-1 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${progress}%` }} />
-        </div>
-        <div className="mt-2 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
-          <span>Lesson {stepIndex + 1} of {STEPS.length}</span>
-          <span>{Math.round(progress)}% complete</span>
-        </div>
-
-        <div className="mt-6 grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-          <nav aria-label="Tutorial lessons" className="grid grid-cols-2 gap-2 self-start sm:grid-cols-4 lg:grid-cols-1">
-            {STEPS.map((item, index) => (
-              <button key={item.eyebrow} type="button" onClick={() => setStepIndex(index)} aria-current={index === stepIndex ? 'step' : undefined} className={`bcp-panel bcp-panel-s px-3 py-3 text-left transition-colors ${index === stepIndex ? '' : 'bcp-panel-n'}`}>
-                <span className="block font-mono text-[8px] uppercase tracking-[0.15em] text-muted-foreground">Lesson {index + 1}</span>
-                <span className={`mt-1 block text-[11px] font-medium leading-snug ${index === stepIndex ? 'text-foreground' : 'text-muted-foreground'}`}>{item.title}</span>
-              </button>
-            ))}
-          </nav>
-
-          <section className="bcp-panel min-w-0 p-4 sm:p-6 lg:p-7">
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
-              <div>
-                <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-primary/80">{step.eyebrow}</p>
-                <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight sm:text-3xl">{step.title}</h2>
-                <p className="mt-4 text-[13px] leading-[1.8] text-muted-foreground">{step.body}</p>
-
-                <div className="bcp-panel bcp-panel-s mt-6 p-4">
-                  <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-primary">Try this</p>
-                  <p className="mt-2 text-[12px] leading-relaxed">{step.task}</p>
-                </div>
-
-                <div className="mt-4 border-l-2 border-primary/60 pl-3">
-                  <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground">Remember</p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{step.takeaway}</p>
-                </div>
-
-                {stepIndex === 3 && <div className="mt-6"><CardExamples /></div>}
-              </div>
-              <GridDiagram step={stepIndex} />
+      <main className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:px-6 sm:py-6">
+        <section className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px]">
+          <div className="rounded-2xl border border-primary/30 bg-primary/[0.06] p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-primary">{lesson.eyebrow}</p>
+              <p className="font-mono text-[9px] text-muted-foreground">Lesson {lessonIndex + 1} / {LESSONS.length}</p>
             </div>
-
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-5">
-              <button type="button" onClick={() => setStepIndex((current) => Math.max(0, current - 1))} disabled={stepIndex === 0} className="bcp-chip disabled:opacity-35">Previous</button>
-              {stepIndex < STEPS.length - 1 ? (
-                <button type="button" onClick={() => setStepIndex((current) => Math.min(STEPS.length - 1, current + 1))} className="bcp-btn">Next lesson <span aria-hidden="true">→</span></button>
-              ) : (
-                <Link to="/play" className="bcp-btn">Start your first match <span aria-hidden="true">→</span></Link>
-              )}
+            <h1 className="mt-2 font-display text-xl font-semibold sm:text-2xl">{lesson.title}</h1>
+            <p className="mt-2 max-w-3xl text-[12px] leading-relaxed text-foreground/85">{lesson.instruction}</p>
+            <div className="mt-3 border-l-2 border-primary/60 pl-3">
+              <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-muted-foreground">Why it matters</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{lesson.explain}</p>
             </div>
-          </section>
-        </div>
-
-        <div className="bcp-panel bcp-panel-n mt-8 flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <div>
-            <p className="font-heading text-[13px] font-medium">Need the full reference?</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">The in-game Rules panel includes the complete glossary and card list.</p>
+            <p className="mt-3 text-[10px] text-primary/90">{lesson.done(state) ? lesson.success : feedback}</p>
           </div>
-          <Link to="/play" className="text-[11px] font-medium text-primary hover:underline">Open match setup</Link>
-        </div>
+
+          <aside className="rounded-2xl border border-border/70 bg-card/40 p-4">
+            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Training objectives</p>
+            <div className="mt-3 space-y-2">
+              {LESSONS.map((item, index) => (
+                <div key={item.eyebrow} className="flex items-center gap-2 text-[10px]">
+                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border font-mono ${item.done(state) ? 'border-primary/50 bg-primary/10 text-primary' : index === lessonIndex ? 'border-primary text-primary' : 'border-border text-muted-foreground'}`}>
+                    {item.done(state) ? '✓' : index + 1}
+                  </span>
+                  <span className={item.done(state) ? 'text-foreground' : 'text-muted-foreground'}>{item.title}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-[9px] leading-relaxed text-muted-foreground">This is a real match using Shokd’s game rules against the Recruit bot. Your progress is based on actions you complete on the Grid.</p>
+          </aside>
+        </section>
+
+        <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_270px]">
+          <div className="min-w-0 space-y-2">
+            <div className="flex items-center justify-between px-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
+              <span>{state.turn === 'player' ? 'Your turn' : state.winner ? 'Match complete' : 'Recruit bot turn'}</span>
+              <span>Home Base {state.homes.player.capacity}/{state.homeCapacity}</span>
+            </div>
+            <GridBoard state={state} markers={markers} onNode={handleNode} viewer="player" />
+            <ActionBar
+              hint={feedback}
+              selectedObj={selected}
+              voltage={state.voltage.player}
+              canAct={playerTurn}
+              onSupercharge={(uid) => {
+                dispatch({ type: 'SUPERCHARGE', owner: 'player', uid });
+                setFeedback('Supercharge applied. Amperage and Capacity increase by one.');
+              }}
+              onClear={() => { setSelectedObject(null); setSelectedCard(null); }}
+            />
+          </div>
+
+          <aside className="rounded-2xl border border-border/70 bg-card/35 p-3">
+            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Match telemetry</p>
+            <div className="mt-3 space-y-3">
+              <div>
+                <p className="text-[9px] text-muted-foreground">Enemy Home Base</p>
+                <p className="font-mono text-lg text-opponent">{state.homes.bot.capacity}/{state.homeCapacity}</p>
+              </div>
+              <div>
+                <p className="text-[9px] text-muted-foreground">Occupied Nodes</p>
+                <p className="font-mono text-lg">{state.objects.filter((object) => object.owner === 'player').length}</p>
+              </div>
+              <div>
+                <p className="text-[9px] text-muted-foreground">Your turn number</p>
+                <p className="font-mono text-lg">{Math.ceil(state.turnNumber / 2)}</p>
+              </div>
+              <div className="border-t border-border/60 pt-3">
+                <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-muted-foreground">Latest event</p>
+                <p className="mt-1 text-[10px] leading-relaxed">{state.log[state.log.length - 1]?.text || 'The Grid is live.'}</p>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        {state.winner && (
+          <section className="rounded-2xl border border-primary/40 bg-primary/[0.07] p-5 text-center">
+            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-primary">Training match complete</p>
+            <h2 className="mt-2 font-display text-2xl font-semibold">{state.winner === 'player' ? 'Grid secured.' : 'The bot took the Grid.'}</h2>
+            <p className="mt-2 text-[11px] text-muted-foreground">{state.winner === 'player' ? 'You destroyed the opposing Home Base.' : 'Run the lesson again and try building your economy before advancing.'}</p>
+            <button type="button" onClick={restart} className="bcp-btn mt-4">Run training again →</button>
+            <Link to="/play" className="ml-3 inline-flex rounded-full border border-border px-4 py-2 text-[11px] text-muted-foreground">Play a full match</Link>
+          </section>
+        )}
       </main>
+
+      {!state.winner && (
+        <HandRail
+          hand={state.hand.player}
+          voltage={state.voltage.player}
+          selection={selectedCard === null ? null : { kind: 'card', index: selectedCard }}
+          disabled={!playerTurn}
+          onSelect={handleCard}
+        />
+      )}
     </div>
   );
 }
