@@ -1,23 +1,23 @@
 /* Profile mockup: preserve Shokd's existing theme; this file controls layout and geometry only. */
-.profile-mockup-shell{min-height:100vh;display:grid;grid-template-columns:190px minmax(0,1fr);gap:34px;padding:18px 20px 28px 10px}
+.profile-mockup-shell{min-height:100vh;display:grid;grid-template-columns:clamp(168px,18vw,210px) minmax(0,1fr);gap:clamp(24px,3vw,38px);padding:18px clamp(16px,2vw,28px) 28px 10px}
 .profile-mockup-sidebar{min-width:0}
-.profile-mockup-player{display:flex;align-items:center;gap:7px;min-height:48px;margin:0 0 5px 18px;font-size:23px;line-height:1.1}
+.profile-mockup-player{display:flex;align-items:center;gap:7px;min-height:48px;margin:0 0 8px 18px;font-size:23px;line-height:1.1;min-width:0;overflow-wrap:anywhere}
 .profile-mockup-player span{font-size:20px}
-.profile-mockup-nav{display:flex;flex-direction:column;gap:18px}
-.profile-mockup-tab{min-height:68px;display:flex;align-items:center;justify-content:center;padding:10px 22px;text-align:center;line-height:1.1;text-decoration:none;color:hsl(var(--secondary-foreground));background:hsl(var(--secondary));border:1px solid hsl(var(--border));clip-path:polygon(11% 0,100% 0,89% 100%,0 100%);transition:background-color .12s ease,color .12s ease,filter .12s ease}
+.profile-mockup-nav{display:flex;flex-direction:column;gap:16px}
+.profile-mockup-tab{min-height:66px;display:flex;align-items:center;justify-content:center;padding:10px 22px;text-align:center;line-height:1.1;text-decoration:none;color:hsl(var(--secondary-foreground));background:hsl(var(--secondary));border:1px solid hsl(var(--border));clip-path:polygon(11% 0,100% 0,89% 100%,0 100%);transition:background-color .12s ease,color .12s ease,filter .12s ease}
 .profile-mockup-tab.is-active{color:hsl(var(--primary-foreground));background:hsl(var(--primary));border-color:hsl(var(--primary))}
 .profile-mockup-tab:hover{filter:brightness(1.08)}
 .profile-mockup-account-actions{display:flex;gap:10px;margin:22px 8px;font-size:12px}
-.profile-mockup-content{min-width:0;padding:14px 0 24px}
+.profile-mockup-content{min-width:0;padding:14px 0 24px;max-width:1440px;width:100%;justify-self:start}
 .profile-mockup-content .bcp-page{min-height:0!important;padding:0!important;background:transparent!important}
 .profile-mockup-content .bcp-page>.mx-auto{width:100%;max-width:none!important}
 .profile-mockup-content .bcp-panel{padding:18px!important}
-.profile-section-friends .bcp-panel,.profile-section-achievements .bcp-panel{clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
-.profile-section-friends .bcp-panel:first-child,.profile-section-achievements .bcp-panel:first-child{clip-path:none}
+/* Content panels retain Shokd's native panel shape; only the sidebar tabs use the mockup parallelogram. */
+@media(max-width:900px){.profile-mockup-shell{grid-template-columns:156px minmax(0,1fr);gap:18px;padding:14px}.profile-mockup-content{padding-top:8px}.profile-overview-grid{gap:18px}.profile-stat-grid{gap:16px 12px}}
 @media(max-width:760px){.profile-mockup-shell{grid-template-columns:1fr;gap:14px;padding:12px}.profile-mockup-player{margin-left:4px;font-size:20px}.profile-mockup-nav{flex-direction:row;overflow-x:auto;gap:8px;padding-bottom:5px}.profile-mockup-tab{min-width:112px;min-height:54px;padding:8px 16px;flex:0 0 auto}.profile-mockup-content{padding-top:0}}
 
-.profile-overview-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.9fr);gap:26px;align-items:start}
-.profile-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(150px,175px));gap:68px 24px}
+.profile-overview-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(240px,.85fr);gap:clamp(22px,3.5vw,44px);align-items:start}
+.profile-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,175px));gap:clamp(18px,3vw,30px) 22px;align-content:start}
 .profile-stat-box{height:160px;border:1px solid hsl(var(--border));background:hsl(var(--card));color:hsl(var(--card-foreground));display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 10px;text-align:center}
 .profile-stat-box h2{line-height:1.15}
 .profile-stat-box strong{font-size:44px}
@@ -26,10 +26,10 @@
 .profile-games-donut-inner span{font-size:18px}
 .profile-games-donut-inner strong{font-size:42px}
 .profile-games-donut-inner small{position:absolute;left:100%;top:38%;font-size:18px;line-height:1.1}
-.profile-win-rate{grid-column:1/-1;border:1px solid hsl(var(--border));background:hsl(var(--card));color:hsl(var(--card-foreground));min-height:82px;padding:8px 12px;display:flex;flex-direction:column;align-items:center}
+.profile-win-rate{grid-column:2;grid-row:2;border:1px solid hsl(var(--border));background:hsl(var(--card));color:hsl(var(--card-foreground));min-height:82px;padding:8px 12px;display:flex;flex-direction:column;align-items:center}
 .profile-win-rate span{align-self:flex-start;font-size:18px}
 .profile-win-rate strong{font-size:42px}
-.profile-overview-links{grid-column:1/-1;display:flex;gap:16px;font-size:13px;text-decoration:underline}
+.profile-overview-links{grid-column:1/-1;grid-row:3;display:flex;gap:16px;font-size:13px;text-decoration:underline}
 .profile-preferences-panel{margin-top:28px;border:1px solid hsl(var(--border));background:hsl(var(--card));color:hsl(var(--card-foreground));padding:16px;display:grid;gap:14px}
 .profile-preferences-panel h2{font-size:19px}
 .profile-preferences-panel label{display:grid;gap:6px}
@@ -39,7 +39,7 @@
 .profile-choice-group button,.profile-preferences-panel>button{padding:9px 14px}
 @media(max-width:760px){.profile-overview-grid{grid-template-columns:1fr}.profile-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.profile-stat-box{height:135px}.profile-games-donut{max-width:260px}}
 
-.profile-collection-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7vw;margin:26px 0}
+.profile-collection-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.5vw,30px);margin:26px 0}
 .profile-collection-unlocked{grid-column:1/-1;background:hsl(var(--card));color:hsl(var(--card-foreground));border:1px solid hsl(var(--border));padding:22px 10px;min-height:160px}
 .profile-collection-unlocked strong{display:block;margin-top:38px;font-size:38px}
 .profile-collection-stat{background:hsl(var(--card));color:hsl(var(--card-foreground));border:1px solid hsl(var(--border));min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px}
