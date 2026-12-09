@@ -16,7 +16,6 @@ import {
   saveDeck,
 } from '@/game/deckStore';
 import DeckCard from '@/components/deck/DeckCard';
-import MobileHeader from '@/components/MobileHeader';
 import { cn } from '@/lib/utils';
 
 const FILTERS = ['All', ...CARD_TYPES];
@@ -139,9 +138,7 @@ export default function Deck() {
         <div className="profile-collection-stat"><h3>Favorite Deck:</h3><strong>{favoriteDeck ? (favoriteDeck.count + ' matches') : 'No matches yet'}</strong></div>
       </section>
       <header className="pt-safe sticky top-0 z-20 border-b border-border/70 bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
-          <MobileHeader title="Deck builder" />
-
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-3 px-3 py-3 sm:px-6">
           <div className="flex items-center gap-2">
             <span className={cn('bcp-chip tabular-nums', !valid && 'bcp-chip-bad')}>
               {total} / {DECK_MAX}
