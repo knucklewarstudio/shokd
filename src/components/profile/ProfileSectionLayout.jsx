@@ -16,8 +16,15 @@ export default function ProfileSectionLayout({ active, children, displayName }) 
 
   return (
     <div className="profile-mockup-shell min-h-screen">
-      <aside className="profile-mockup-sidebar">
-        <div className="profile-mockup-player" title="Player profile">{name}<span aria-hidden="true">✏️</span></div>
+      <header className="profile-command-header">
+        <div className="profile-command-identity">
+          <Link to="/" className="profile-command-brand">SHOKD</Link>
+          <span className="profile-command-divider" aria-hidden="true" />
+          <div className="profile-command-player">
+            <span className="profile-command-kicker">PLAYER PROFILE</span>
+            <span className="profile-command-name">{name}</span>
+          </div>
+        </div>
         <nav aria-label="Profile sections" className="profile-mockup-nav">
           {SECTIONS.map((section) => (
             <Link
@@ -34,7 +41,7 @@ export default function ProfileSectionLayout({ active, children, displayName }) 
           <Link to="/play">Play</Link>
           <button type="button" onClick={() => logout()}>Sign out</button>
         </div>
-      </aside>
+      </header>
       <main className={`profile-mockup-content profile-section-${active}`}>{children}</main>
     </div>
   );
