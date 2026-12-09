@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CARD_LIBRARY, CARD_TYPES } from '@/game/cards';
+import { getPlayerFavorites, setFavoriteCard, setFavoriteDeck } from '@/game/favorites';
 import { useAuth } from '@/lib/AuthContext';
 import ProfileSectionLayout from '@/components/profile/ProfileSectionLayout';
 import { createDeck, deckFromRecord, deleteDeck, listDecks, updateDeck } from '@/game/deckApi';
@@ -31,6 +32,8 @@ export default function Deck() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [unlocked, setUnlocked] = useState([]);
+  const [favorites, setFavorites] = useState({ favorite_deck_id: null, favorite_card_id: null });
+  const [favoriteError, setFavoriteError] = useState('');
 
   useEffect(() => {
     if (!isAuthenticated) return undefined;
@@ -66,6 +69,27 @@ export default function Deck() {
     };
   }, [isAuthenticated, user]);
 
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let cancelled = false;
+    getPlayerFavorites(user).then((value) => { if (!cancelled) setFavorites(value); })
+      .catch((error) => { if (!cancelled) setFavoriteError(error?.message || 'Could not load favorites'); });
+    return () => { cancelled = true; };
+  }, [isAuthenticated, user]);
+
+  async function toggleFavoriteDeck(deckId) {
+    const next = favorites.favorite_deck_id === deckId ? null : deckId;
+    setFavoriteError('');
+    try { await setFavoriteDeck(user, next); setFavorites((current) => ({ ...current, favorite_deck_id: next })); }
+    catch (error) { setFavoriteError(error?.message || 'Could not save favorite deck'); }
+  }
+
+  async function toggleFavoriteCard(cardId) {
+    const next = favorites.favorite_card_id === cardId ? null : cardId;
+    setFavoriteError('');
+    try { await setFavoriteCard(user, next); setFavorites((current) => ({ ...current, favorite_card_id: next })); }
+    catch (error) { setFavoriteError(error?.message || 'Could not save favorite card'); }
+  }
   const total = deckTotal(deck);
   const deckFull = total >= DECK_MAX;
   const valid = total >= DECK_MIN && total <= DECK_MAX;
@@ -155,8 +179,8 @@ export default function Deck() {
       <section className="profile-collection-summary">
         <div className="profile-collection-unlocked"><h2>Cards Unlocked:</h2><strong>{unlocked.length}/{CARD_LIBRARY.length}</strong></div>
         <div className="profile-collection-stat"><h3>Decks:</h3><strong>{decks.length}</strong></div>
-        <div className="profile-collection-stat"><h3>Favorite Card:</h3><strong>Not tracked</strong></div>
-        <div className="profile-collection-stat"><h3>Favorite Deck:</h3><strong>Not tracked</strong></div>
+        <div className="profile-collection-stat"><h3>Favorite Card:</h3><strong>{CARD_LIBRARY.find((card) => card.id === favorites.favorite_card_id)?.name || 'Not set'}</strong></div>
+        <div className="profile-collection-stat"><h3>Favorite Deck:</h3><strong>{decks.find((record) => record.id === favorites.favorite_deck_id)?.name || 'Not set'}</strong></div>
       </section>
       <header className="pt-safe sticky top-0 z-20 border-b border-border/70 bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
@@ -211,15 +235,14 @@ export default function Deck() {
                 Your decks
               </span>
               {decks.map((record) => (
-                <button
-                  key={record.id}
-                  type="button"
-                  onClick={() => openDeck(record)}
-                  className={cn('bcp-chip', currentId === record.id && 'bcp-chip-on')}
-                >
-                  {record.name}
-                  {record.is_active ? ' \u2022' : ''}
-                </button>
+                <div key={record.id} className="flex items-center gap-1">
+                  <button type="button" onClick={() => openDeck(record)} className={cn('bcp-chip', currentId === record.id && 'bcp-chip-on')}>
+                    {record.name}{record.is_active ? ' \u2022' : ''}
+                  </button>
+                  <button type="button" aria-label={favorites.favorite_deck_id === record.id ? 'Remove favorite deck' : 'Set favorite deck'} aria-pressed={favorites.favorite_deck_id === record.id} onClick={() => toggleFavoriteDeck(record.id)} className={cn('rounded-full border px-2 py-1 text-[11px] transition-colors', favorites.favorite_deck_id === record.id ? 'border-primary/50 text-primary' : 'border-border text-muted-foreground hover:border-primary/40 hover:text-primary')}>
+                    {favorites.favorite_deck_id === record.id ? '★' : '☆'}
+                  </button>
+                </div>
               ))}
               {!decks.length && (
                 <span className="font-mono text-[10px] text-muted-foreground/70">No saved decks yet</span>
@@ -256,6 +279,8 @@ export default function Deck() {
           </div>
         )}
 
+        {favoriteError && <p role="alert" className="mt-3 text-[11px] text-destructive">{favoriteError}</p>}
+
         <div className="mt-5 flex flex-wrap gap-1.5">
           {FILTERS.map((type) => (
             <button
@@ -291,6 +316,8 @@ export default function Deck() {
               count={deck[card.id] || 0}
               deckFull={deckFull}
               locked={isLockedCard(card.id) && !unlocked.includes(card.id)}
+              favorite={favorites.favorite_card_id === card.id}
+              onToggleFavorite={isAuthenticated ? toggleFavoriteCard : undefined}
               onChange={changeCount}
             />
           ))}
