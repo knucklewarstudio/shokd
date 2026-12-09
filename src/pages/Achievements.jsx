@@ -144,7 +144,7 @@ export default function Achievements() {
                   </button>
 
                   {revealed === 'empty' && (
-                    <p className="mt-2 text-[11.5px] text-muted-foreground">
+                    <p className="mt-2 text-muted-foreground">
                       Every collector card in that crate is already in your collection.
                     </p>
                   )}
