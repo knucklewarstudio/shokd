@@ -17,7 +17,7 @@ const TYPE_INK = {
   Infrastructure: 'text-amber-400/70',
 };
 
-export default function DeckCard({ cardId, count, deckFull, locked, onChange }) {
+export default function DeckCard({ cardId, count, deckFull, locked, usageCount = 0, onChange }) {
   const card = CARDS[cardId];
   if (!card) return null;
 

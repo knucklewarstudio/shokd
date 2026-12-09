@@ -344,6 +344,7 @@ export function createGame(setup = {}) {
   const hand = {};
   const voltage = {};
   const discard = {};
+  const deckLists = {};
 
   sides.forEach((side) => {
     const spot = spots[side];
@@ -358,6 +359,7 @@ export function createGame(setup = {}) {
         : mode === 'solo' || variant === 'teams' || variant === 'assassins' || variant === 'ffa'
           ? DECK_LIST
           : opponentDeck);
+    deckLists[side] = list.map((entry) => Array.isArray(entry) ? [entry[0], Number(entry[1]) || 0] : entry);
     deck[side] = buildDeck(list);
     hand[side] = deck[side].splice(0, START_HAND);
     voltage[side] = scenario.startVoltage;
@@ -404,6 +406,8 @@ export function createGame(setup = {}) {
     voltage,
     hand,
     deck,
+    deckLists,
+    cardUsage: Object.fromEntries(sides.map((side) => [side, {}])),
     discard,
     destroyed: Array(boardRows * boardCols).fill(false),
     objects: [],
@@ -1421,7 +1425,12 @@ export function applyAction(state, action) {
 
   switch (action.type) {
     case 'PLAY': {
-      return playCard(s, action.owner, action.handIndex, action.row, action.col, action.secondRow, action.secondCol) ? s : state;
+      const cardId = s.hand[action.owner]?.[action.handIndex];
+      if (!playCard(s, action.owner, action.handIndex, action.row, action.col, action.secondRow, action.secondCol)) return state;
+      s.cardUsage ||= Object.fromEntries(sidesOf(s).map((side) => [side, {}]));
+      s.cardUsage[action.owner] ||= {};
+      if (cardId) s.cardUsage[action.owner][cardId] = (s.cardUsage[action.owner][cardId] || 0) + 1;
+      return s;
     }
 
     case 'MOVE': {

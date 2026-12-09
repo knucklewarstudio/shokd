@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { isSupabaseAuthEnabled } from '@/lib/supabaseAuthRedirects';
 import supabase from '@/api/supabaseClient';
 import AdminAccounts from '@/components/admin/AdminAccounts';
+import AdminFavorites from '@/components/admin/AdminFavorites';
 import AdminTournaments from '@/components/admin/AdminTournaments';
 import AdminCardSets from '@/components/admin/AdminCardSets';
 import AdminMaps from '@/components/admin/AdminMaps';
@@ -17,6 +18,7 @@ import { cn } from '@/lib/utils';
 
 const TABS = [
   { id: 'accounts', label: 'Accounts' },
+  { id: 'favorites', label: 'Favorites' },
   { id: 'tournaments', label: 'Tournaments' },
   { id: 'sets', label: 'Card sets' },
   { id: 'properties', label: 'Properties' },
@@ -29,6 +31,7 @@ const TABS = [
 
 const HINTS = {
   accounts: 'Supabase Auth users, their player profiles, and credit balances.',
+  favorites: 'Deck and card popularity calculated from completed matches.',
   tournaments: 'Open events, seats and credit prizes.',
   sets: 'Build a new card set — it becomes a crate in the supply shop.',
   properties: 'Invent a property: its rules text, and the engine behaviour it resolves.',
@@ -156,6 +159,7 @@ export default function Admin() {
 
         <div className="mt-4">
           {tab === 'accounts' && <AdminAccounts />}
+          {tab === 'favorites' && <AdminFavorites />}
           {tab === 'tournaments' && <AdminTournaments />}
           {tab === 'sets' && <AdminCardSets />}
           {tab === 'properties' && <AdminProperties />}
