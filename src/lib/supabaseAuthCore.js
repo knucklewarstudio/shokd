@@ -9,7 +9,7 @@ export function validateUsername(username) {
 
 function normalizeEmail(email) {
   const normalized = typeof email === 'string' ? email.trim().toLowerCase() : '';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized)) {
     throw new Error('Enter a valid email address.');
   }
   return normalized;
@@ -50,6 +50,16 @@ export function createSupabaseAuth(client) {
 
     async signInWithPassword({ email, password }) {
       return client.auth.signInWithPassword({ email: normalizeEmail(email), password });
+    },
+
+    async requestMagicLink(email, emailRedirectTo) {
+      return client.auth.signInWithOtp({
+        email: normalizeEmail(email),
+        options: {
+          shouldCreateUser: false,
+          ...(emailRedirectTo ? { emailRedirectTo } : {}),
+        },
+      });
     },
 
     async signInWithGoogle(redirectTo) {
