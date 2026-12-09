@@ -5,7 +5,7 @@ import { getPlayerUsage } from '@/game/favorites';
 import { useAuth } from '@/lib/AuthContext';
 import ProfileSectionLayout from '@/components/profile/ProfileSectionLayout';
 import { createDeck, deckFromRecord, deleteDeck, listDecks, updateDeck } from '@/game/deckApi';
-import { isLockedCard, loadUnlocks, totalLocked } from '@/game/unlocks';
+import { isLockedCard, totalLocked } from '@/game/unlocks';
 import {
   DECK_MAX,
   DECK_MIN,
