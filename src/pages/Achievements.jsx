@@ -6,11 +6,8 @@ import { CARDS } from '@/game/cards';
 import { totalLocked } from '@/game/unlocks';
 import { crateSetName, loadAchievementData, claimAchievement, openCrate } from '@/game/achievements';
 import AchievementRow from '@/components/achievements/AchievementRow';
-import MobileHeader from '@/components/MobileHeader';
 import PullToRefresh from '@/components/PullToRefresh';
 import { useToast } from '@/components/ui/use-toast';
-
-const CARD = 'bcp-panel p-4 sm:p-5';
 
 export default function Achievements() {
   const { user, isAuthenticated } = useAuth();
@@ -31,40 +28,27 @@ export default function Achievements() {
       return;
     }
     let cancelled = false;
-    loadAchievementData(user)
-      .then((next) => {
-        if (!cancelled) setData(next);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+    loadAchievementData(user).then((next) => {
+      if (!cancelled) setData(next);
+    }).catch(() => {});
+    return () => { cancelled = true; };
   }, [isAuthenticated, user]);
 
   async function handleClaim(achievementId) {
     const previous = data;
     setBusy(true);
-    // Mark the crate claimed right away, then confirm with the server.
-    setData((current) =>
-      current
-        ? {
-            ...current,
-            achievements: current.achievements.map((entry) =>
-              entry.id === achievementId ? { ...entry, claimed: true } : entry
-            ),
-          }
-        : current
-    );
+    setData((current) => current ? {
+      ...current,
+      achievements: current.achievements.map((entry) =>
+        entry.id === achievementId ? { ...entry, claimed: true } : entry
+      ),
+    } : current);
     try {
       await claimAchievement(user, achievementId);
       await refresh();
     } catch (err) {
       setData(previous);
-      toast({
-        variant: 'destructive',
-        title: 'Claim failed',
-        description: err.message || 'That crate was not claimed. Try again.',
-      });
+      toast({ variant: 'destructive', title: 'Claim failed', description: err.message || 'That crate was not claimed. Try again.' });
     } finally {
       setBusy(false);
     }
@@ -85,125 +69,65 @@ export default function Achievements() {
 
   const crates = data?.crates?.length || 0;
   const unlocked = data?.unlocked?.length || 0;
+  const claimed = data?.achievements?.filter((a) => a.claimed).length || 0;
   const revealedCard = revealed && revealed !== 'empty' ? CARDS[revealed] : null;
 
   return (
     <ProfileSectionLayout active="achievements">
-      <div className="bcp-page min-h-screen bg-background px-4 py-8 pt-safe pb-safe sm:px-6">
-      <div className="mx-auto w-full max-w-3xl space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <MobileHeader title="Achievements" />
-          <div className="flex items-center gap-2">
-            <Link
-              to="/friends"
-              className="bcp-chip"
-            >
-              Friends
-            </Link>
-            <Link
-              to="/deck"
-              className="bcp-chip"
-            >
-              Deck
-            </Link>
-            <Link
-              to="/play"
-              className="bcp-chip bcp-chip-on"
-            >
-              Play
-            </Link>
+      <div className="achievement-page">
+        <div className="profile-page-heading achievement-page-heading">
+          <div>
+            <p className="profile-eyebrow">PILOT PROGRESSION / 04</p>
+            <h1 className="profile-display-title">Achievements</h1>
+            <p className="profile-page-description">Complete field objectives. Claim supply crates. Expand your collection.</p>
+          </div>
+          <div className="achievement-heading-links">
+            <Link to="/friends">Friends</Link><Link to="/deck">Collection</Link><Link to="/play" className="is-primary">Enter match ↗</Link>
           </div>
         </div>
 
-        <PullToRefresh onRefresh={refresh} className="space-y-4">
-        <div className={CARD}>
-          <p className="bcp-tag">Progression</p>
-          <h1 className="bcp-title mt-3">Achievements</h1>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
-            Complete an achievement to claim a Supply crate, then open it to unlock one of the{' '}
-            {totalLocked()} collector cards for your deck.
-          </p>
-
-          {!isAuthenticated ? (
-            <Link
-              to="/login?returnTo=%2Fachievements"
-              className="bcp-btn mt-4"
-            >
-              Sign in to track achievements
-            </Link>
-          ) : (
-            <>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                <div className="bcp-tile px-2.5 py-2">
-                  <p className="font-mono text-[15px] font-semibold tabular-nums text-primary">{crates}</p>
-                  <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">Crates</p>
-                </div>
-                <div className="bcp-tile px-2.5 py-2">
-                  <p className="font-mono text-[15px] font-semibold tabular-nums text-foreground">
-                    {unlocked}/{totalLocked()}
-                  </p>
-                  <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">Cards</p>
-                </div>
-                <div className="bcp-tile px-2.5 py-2">
-                  <p className="font-mono text-[15px] font-semibold tabular-nums text-foreground">
-                    {data?.achievements?.filter((a) => a.claimed).length || 0}
-                  </p>
-                  <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">Claimed</p>
-                </div>
+        <PullToRefresh onRefresh={refresh} className="achievement-content-stack">
+          <section className="achievement-command-panel">
+            <div className="achievement-command-copy">
+              <p className="profile-eyebrow">SUPPLY OPERATIONS</p>
+              <h2>Every mission moves you forward.</h2>
+              <p>Complete an achievement to claim a Supply crate, then open it to unlock one of the {totalLocked()} collector cards for your deck.</p>
+              {!isAuthenticated && <Link to="/login?returnTo=%2Fachievements" className="achievement-signin-link">Sign in to track achievements ↗</Link>}
+            </div>
+            {isAuthenticated && (
+              <div className="achievement-supply-count">
+                <span>AVAILABLE CRATES</span><strong>{crates}</strong>
+                <button type="button" onClick={handleOpen} disabled={!crates || busy}>{crates ? `Open ${crateSetName(data?.crates?.[0])} crate` : 'No crates available'}</button>
               </div>
+            )}
+            {isAuthenticated && (
+              <div className="achievement-metrics">
+                <div><span>CARDS UNLOCKED</span><strong>{unlocked}<small>/{totalLocked()}</small></strong></div>
+                <div><span>OBJECTIVES CLAIMED</span><strong>{claimed}</strong></div>
+              </div>
+            )}
+          </section>
 
-              <button
-                type="button"
-                onClick={handleOpen}
-                disabled={!crates || busy}
-                className="bcp-btn bcp-btn-ghost mt-3 w-full py-2.5"
-              >
-                {crates ? `Open a ${crateSetName(data?.crates?.[0])} crate (${crates})` : 'No crates to open'}
-              </button>
-
-              {revealed === 'empty' && (
-                <p className="mt-2 text-[11.5px] text-muted-foreground">
-                  Every collector card in that crate is already in your collection.
-                </p>
-              )}
-
-              {revealedCard && (
-                <div className="bcp-panel bcp-panel-s mt-3 px-3.5 py-3">
-                  <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-primary">Unlocked</p>
-                  <p className="mt-1 font-heading text-[13px] font-medium tracking-tight">
-                    {revealedCard.name}
-                    <span className="ml-2 font-mono text-[8.5px] uppercase tracking-[0.14em] text-muted-foreground">
-                      {revealedCard.type} &middot; {revealedCard.cost} volt
-                    </span>
-                  </p>
-                  <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground">{revealedCard.text}</p>
-                  <Link
-                    to="/deck"
-                    className="mt-2 inline-block font-mono text-[9px] uppercase tracking-[0.16em] text-primary underline-offset-4 hover:underline"
-                  >
-                    Add it to a deck &rarr;
-                  </Link>
-                </div>
-              )}
-            </>
+          {revealed === 'empty' && <p className="achievement-feedback">Every collector card in that crate is already in your collection.</p>}
+          {revealedCard && (
+            <section className="achievement-reveal-panel">
+              <div><p className="profile-eyebrow">NEW ACQUISITION</p><h2>{revealedCard.name}</h2><p>{revealedCard.text}</p><span>{revealedCard.type} · {revealedCard.cost} VOLT</span></div>
+              <Link to="/deck">View collection ↗</Link>
+            </section>
           )}
-        </div>
 
-        {isAuthenticated && (
-          <div className="space-y-2">
-            {(data?.achievements || []).map((achievement) => (
-              <AchievementRow
-                key={achievement.id}
-                achievement={achievement}
-                busy={busy}
-                onClaim={handleClaim}
-              />
-            ))}
-          </div>
-        )}
+          {isAuthenticated && (
+            <section className="achievement-objectives-section">
+              <div className="achievement-section-heading"><div><p className="profile-eyebrow">MISSION TRACKER</p><h2>Field objectives</h2></div><span>{claimed} CLAIMED</span></div>
+              <div className="achievement-list">
+                {(data?.achievements || []).map((achievement) => (
+                  <AchievementRow key={achievement.id} achievement={achievement} busy={busy} onClaim={handleClaim} />
+                ))}
+              </div>
+            </section>
+          )}
         </PullToRefresh>
       </div>
-    </div>
     </ProfileSectionLayout>
   );
 }
