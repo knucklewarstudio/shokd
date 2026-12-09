@@ -7,10 +7,10 @@
   "theme_color": "#090d10",
   "icons": [
     {
-      "src": "./shokd-favicon.svg",
+      "src": "./shokd-favicon.png",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
