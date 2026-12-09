@@ -558,6 +558,7 @@ export function attackTargets(state, attacker) {
   const enemies = enemiesOf(state, attacker.owner);
   const adjacentEnemies = state.objects.filter(
     (o) =>
+      o.uid !== attacker.uid &&
       !o.pilotedBy &&
       enemies.includes(o.owner) &&
       (o.kind === 'unit' || o.kind === 'infrastructure') &&
@@ -902,7 +903,9 @@ function strike(state, attacker, target) {
   }
 
   const obj = state.objects.find((o) => o.uid === target.uid);
-  if (!obj) return;
+  // A discharge must never damage its source or a friendly object. Keep this
+  // invariant here as well as in target generation so every attack path is safe.
+  if (!obj || obj.uid === attacker.uid || obj.owner === attacker.owner) return;
 
   runPropertyEffects(state, obj, 'on_attacked', { attacker });
   if (!state.objects.some((entry) => entry.uid === obj.uid)) return;
