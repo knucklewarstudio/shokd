@@ -210,3 +210,79 @@ main [role="tablist"] button[aria-selected="true"],
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Distinct page surfaces for the actual game, collection and social screens. */
+.bcp-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 82% 0%, hsl(var(--primary) / .065), transparent 34%),
+    linear-gradient(180deg, hsl(210 16% 5%), hsl(210 16% 3%));
+}
+.bcp-page .bcp-panel,
+.bcp-page .bcp-card,
+.bcp-page .bcp-tile {
+  position: relative;
+  border-color: hsl(210 12% 21%);
+  background: linear-gradient(145deg, hsl(210 14% 9%), hsl(210 15% 6%));
+  box-shadow: 0 18px 44px hsl(0 0% 0% / .22);
+}
+.bcp-page .bcp-panel::before,
+.bcp-page .bcp-card::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 2px;
+  background: hsl(var(--primary) / .72);
+  content: "";
+  pointer-events: none;
+}
+.bcp-page .bcp-chip,
+.bcp-page .bcp-btn,
+.bcp-page button[class*="border"] {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.bcp-page .bcp-chip:hover,
+.bcp-page button[class*="border"]:hover {
+  border-color: hsl(var(--primary) / .55);
+  box-shadow: 0 0 18px hsl(var(--primary) / .07);
+}
+.bcp-page input,
+.bcp-page textarea,
+.bcp-page select {
+  border-color: hsl(210 12% 24%);
+  background: hsl(210 16% 4%);
+}
+.bcp-page input:focus,
+.bcp-page textarea:focus,
+.bcp-page select:focus {
+  border-color: hsl(var(--primary) / .75);
+  box-shadow: 0 0 0 3px hsl(var(--primary) / .1), 0 0 20px hsl(var(--primary) / .06);
+  outline: none;
+}
+.bcp-page table thead {
+  background: hsl(210 14% 10%);
+}
+.bcp-page table tbody tr + tr td {
+  border-top: 1px solid hsl(210 12% 16%);
+}
+.bcp-page [role="tablist"] {
+  border-bottom: 1px solid hsl(210 12% 19%);
+}
+.bcp-page [role="tab"][aria-selected="true"],
+.bcp-page [role="tablist"] button[aria-selected="true"] {
+  box-shadow: inset 0 -2px 0 hsl(var(--primary));
+}
+@media (max-width: 767px) {
+  .bcp-page {
+    background:
+      radial-gradient(ellipse at 50% 0%, hsl(var(--primary) / .055), transparent 42%),
+      hsl(210 16% 4%);
+  }
+  .bcp-page .bcp-panel,
+  .bcp-page .bcp-card,
+  .bcp-page .bcp-tile {
+    box-shadow: 0 10px 28px hsl(0 0% 0% / .18);
+  }
+}
