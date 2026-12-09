@@ -20,6 +20,7 @@ import { ensureMaps } from '@/game/mapRegistry';
 import { ensureProperties } from '@/game/properties';
 import { cn } from '@/lib/utils';
 import { isSupabaseAuthEnabled } from '@/lib/supabaseAuthRedirects';
+import '@/styles/app-wide-refresh.css';
 
 // Pages load on demand so the game screen is the only thing the shell waits for.
 const Home = lazy(() => import('@/pages/Home'));
