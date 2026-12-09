@@ -24,7 +24,7 @@ export default function SupabaseRegister() {
     if(password!==confirm){setError('Passwords do not match.');return;}
     setLoading(true);
     try{
-      const {data,error:signupError}=await supabaseAuth.signUp({email,password,username,emailRedirectTo:authRedirectUrl('auth/callback')});
+      const {data,error:signupError}=await supabaseAuth.signUp({email,password,username,emailRedirectTo:authRedirectUrl('auth/callback?flow=signup')});
       if(signupError) throw signupError;
       setSent(true);
       if(data?.session) window.location.assign(import.meta.env.BASE_URL || '/');
