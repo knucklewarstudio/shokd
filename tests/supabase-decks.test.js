@@ -7,7 +7,7 @@ function mockClient({ user = { id: 'player-uuid' }, rows = [], rpcResult = null 
   const query = {
     select(columns) { calls.push(['select', columns]); return this; },
     eq(column, value) { calls.push(['eq', column, value]); return this; },
-    order(column, options) { calls.push(['order', column, options]); return this; },
+    order(column, options) { calls.push(['order', column, options]); return Promise.resolve({ data: rows, error: null }); },
     limit(value) { calls.push(['limit', value]); return Promise.resolve({ data: rows, error: null }); },
     maybeSingle() { return Promise.resolve({ data: rows[0] || null, error: null }); },
     delete() { calls.push(['delete']); return this; },

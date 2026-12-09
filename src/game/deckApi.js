@@ -36,7 +36,7 @@ export async function listDecks(user) {
   if (isSupabaseUser(user)) return supabaseDecks.listDecks();
   const page = await db.entities.Deck.filter(
     { owner_email: user.email },
-    { sort: '-created_date', limit: 30 }
+    { sort: '-created_date' }
   );
   return page.items || [];
 }

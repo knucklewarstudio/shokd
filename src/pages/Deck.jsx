@@ -54,6 +54,32 @@ export default function Deck() {
     getPlayerUsage(user).then((rows) => { if (!cancelled) setUsage(rows); }).catch((error) => { if (!cancelled) setFavoriteError(error?.message || 'Could not load usage statistics'); });
     return () => { cancelled = true; };
   }, [isAuthenticated, user]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setDecks([]);
+      return undefined;
+    }
+    let cancelled = false;
+    listDecks(user)
+      .then((rows) => {
+        if (cancelled) return;
+        setDecks(rows);
+        const active = rows.find((record) => record.is_active);
+        if (active && !currentId) {
+          const stored = deckFromRecord(active);
+          if (Object.keys(stored).length) {
+            setDeck(stored);
+            setCurrentId(active.id);
+            setName(active.name || '');
+          }
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) setFavoriteError(error?.message || 'Could not load saved decks');
+      });
+    return () => { cancelled = true; };
+  }, [isAuthenticated, user]);
   const usageCardCounts = useMemo(() => { const counts = {}; usage.forEach((row) => Object.entries(row.card_counts || {}).forEach(([id, n]) => { counts[id] = (counts[id] || 0) + Number(n || 0); })); return counts; }, [usage]);
   const favoriteCardId = Object.entries(usageCardCounts).sort((a, b) => b[1] - a[1])[0]?.[0];
   const deckUsage = useMemo(() => { const counts = new Map(); usage.forEach((row) => { const signature = JSON.stringify([...(row.deck_cards || [])].sort((a, b) => String(a[0]).localeCompare(String(b[0])))); const item = counts.get(signature) || { count: 0 }; item.count += 1; counts.set(signature, item); }); return [...counts.values()].sort((a, b) => b.count - a.count); }, [usage]);
@@ -194,6 +220,35 @@ export default function Deck() {
             Reset to default
           </button>
         </div>
+
+
+        {isAuthenticated && (
+          <section className="mt-5 rounded-xl border border-border/70 bg-card/40 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground">Saved decks</h2>
+                <p className="mt-1 text-xs text-muted-foreground">Keep multiple builds and switch between them at any time.</p>
+              </div>
+              <span className="bcp-chip tabular-nums">{decks.length} saved</span>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {decks.map((record) => (
+                <button key={record.id} type="button" onClick={() => openDeck(record)} disabled={busy} className={cn('bcp-chip', currentId === record.id && 'bcp-chip-on')}>
+                  {record.name || 'Untitled deck'}{record.is_active ? ' · Active' : ''}
+                </button>
+              ))}
+              {!decks.length && <p className="text-xs text-muted-foreground">No saved decks yet. Name this build and save it below.</p>}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <input value={name} onChange={(event) => setName(event.target.value)} maxLength={28} placeholder="Deck name" aria-label="Deck name" className="min-w-[180px] flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary" />
+              <button type="button" onClick={() => handleSave(false)} disabled={!valid || busy} className="bcp-btn bcp-btn-s">{busy ? 'Saving…' : 'Save deck'}</button>
+              <button type="button" onClick={handleSaveAs} disabled={!valid || !name.trim() || busy} className="bcp-chip disabled:opacity-40">Save as new</button>
+              <button type="button" onClick={handleDelete} disabled={!currentId || busy} className="bcp-chip disabled:opacity-30">Delete selected</button>
+              <button type="button" onClick={() => { setCurrentId(null); setName(''); setDeck(defaultDeck()); setSaved(false); }} disabled={busy} className="bcp-chip">New deck</button>
+            </div>
+            {favoriteError && <p role="alert" className="mt-2 text-xs text-amber-400">{favoriteError}</p>}
+          </section>
+        )}
 
         <div className="mt-5 flex flex-wrap gap-1.5">
           {FILTERS.map((type) => (

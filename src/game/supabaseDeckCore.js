@@ -53,7 +53,7 @@ export function createSupabaseDecks(client) {
         .select('id,name,cards,is_active,created_at,updated_at')
         .eq('owner_id', user.id)
         .order('created_at', { ascending: false })
-        .limit(30);
+;
       if (error) throw error;
       return (data || []).map((record) => ({ ...record, cards: JSON.stringify(deckFromSupabaseRecord(record)) }));
     },
