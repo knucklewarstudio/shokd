@@ -136,7 +136,13 @@ const shuffle = (list) => {
 };
 
 let uidSeq = 0;
-const makeUid = () => `o${++uidSeq}`;
+const makeUid = (state) => {
+  let uid;
+  do {
+    uid = `o${++uidSeq}`;
+  } while (state.objects.some((object) => object.uid === uid));
+  return uid;
+};
 
 function buildDeck(deckList = DECK_LIST) {
   const deck = [];
@@ -1313,7 +1319,7 @@ function playCard(state, owner, handIndex, row, col, secondRow, secondCol) {
 
   const portalExit = isWormholeEffect(nodeEffect(state, row, col)) ? wormholeExit(state, row, col) : null;
   const placed = {
-    uid: makeUid(),
+    uid: makeUid(state),
     cardId: card.id,
     owner,
     kind: card.type.toLowerCase(),
