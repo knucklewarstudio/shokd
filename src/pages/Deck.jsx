@@ -5,7 +5,7 @@ import { getPlayerUsage } from '@/game/favorites';
 import { useAuth } from '@/lib/AuthContext';
 import ProfileSectionLayout from '@/components/profile/ProfileSectionLayout';
 import { createDeck, deckFromRecord, deleteDeck, listDecks, updateDeck } from '@/game/deckApi';
-import { isLockedCard, totalLocked } from '@/game/unlocks';
+import { isLockedCard, loadUnlocks, totalLocked } from '@/game/unlocks';
 import {
   DECK_MAX,
   DECK_MIN,
@@ -33,6 +33,20 @@ export default function Deck() {
   const [unlocked, setUnlocked] = useState([]);
   const [usage, setUsage] = useState([]);
   const [favoriteError, setFavoriteError] = useState('');
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setUnlocked([]);
+      return undefined;
+    }
+    let cancelled = false;
+    loadUnlocks(user)
+      .then((cardIds) => { if (!cancelled) setUnlocked(cardIds); })
+      .catch((error) => {
+        if (!cancelled) console.error('Could not load unlocked cards:', error);
+      });
+    return () => { cancelled = true; };
+  }, [isAuthenticated, user]);
 
   useEffect(() => {
     if (!isAuthenticated) return undefined;
@@ -132,7 +146,7 @@ export default function Deck() {
     <ProfileSectionLayout active="collection">
       <div className="bcp-page min-h-screen bg-background pb-16">
       <section className="profile-collection-summary">
-        <div className="profile-collection-unlocked"><h2>Cards Unlocked:</h2><strong>{unlocked.length}/{CARD_LIBRARY.length}</strong></div>
+        <div className="profile-collection-unlocked"><h2>Cards Unlocked:</h2><strong>{unlocked.length}/{totalLocked()}</strong></div>
         <div className="profile-collection-stat"><h3>Decks:</h3><strong>{decks.length}</strong></div>
         <div className="profile-collection-stat"><h3>Favorite Card:</h3><strong>{CARD_LIBRARY.find((card) => card.id === favoriteCardId)?.name || 'Not played yet'}</strong></div>
         <div className="profile-collection-stat"><h3>Favorite Deck:</h3><strong>{favoriteDeck ? (favoriteDeck.count + ' matches') : 'No matches yet'}</strong></div>
