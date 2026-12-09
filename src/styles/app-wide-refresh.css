@@ -1,0 +1,212 @@
+/* Shokd application-wide visual system.
+   Surface, geometry and interaction styling only. Typography is intentionally untouched. */
+
+:root {
+  --shokd-panel: 210 14% 6.5%;
+  --shokd-panel-raised: 210 13% 8.5%;
+  --shokd-panel-soft: 210 12% 10%;
+  --shokd-line: 210 12% 17%;
+  --shokd-line-strong: 210 12% 23%;
+  --shokd-lime: 74 96% 60%;
+  --shokd-glow: 74 96% 60%;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% -18%, hsl(var(--primary) / 0.055), transparent 42%),
+    hsl(var(--background));
+}
+
+main,
+[role="main"] {
+  min-width: 0;
+}
+
+main .bg-card,
+[role="main"] .bg-card,
+main [class~="bg-card"],
+[role="main"] [class~="bg-card"] {
+  border-color: hsl(var(--shokd-line));
+  box-shadow: 0 12px 32px hsl(0 0% 0% / 0.16);
+}
+
+main [class*="rounded-"][class*="border"],
+[role="main"] [class*="rounded-"][class*="border"] {
+  border-color: hsl(var(--shokd-line));
+}
+
+main [class*="bg-muted"],
+[role="main"] [class*="bg-muted"] {
+  background-color: hsl(var(--shokd-panel-soft) / 0.82);
+}
+
+main button:not(:disabled),
+main a[class*="rounded"],
+[role="main"] button:not(:disabled),
+[role="main"] a[class*="rounded"] {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+main button:not(:disabled):hover,
+[role="main"] button:not(:disabled):hover {
+  border-color: hsl(var(--primary) / 0.38);
+}
+
+main input,
+main textarea,
+main select,
+[role="main"] input,
+[role="main"] textarea,
+[role="main"] select {
+  border-color: hsl(var(--shokd-line-strong));
+  background-color: hsl(var(--shokd-panel) / 0.92);
+}
+
+main input:focus,
+main textarea:focus,
+main select:focus,
+[role="main"] input:focus,
+[role="main"] textarea:focus,
+[role="main"] select:focus {
+  border-color: hsl(var(--primary) / 0.72);
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.1);
+  outline: none;
+}
+
+/* Desktop and drawer navigation use the same instrument-panel treatment. */
+[data-sidebar="sidebar"] {
+  background:
+    linear-gradient(180deg, hsl(210 15% 8% / 0.98), hsl(210 16% 4% / 0.99));
+  border-color: hsl(var(--shokd-line));
+}
+
+[data-sidebar="header"],
+[data-sidebar="footer"] {
+  padding: 1rem;
+}
+
+[data-sidebar="group-label"] {
+  color: hsl(var(--muted-foreground));
+}
+
+[data-sidebar="menu"] {
+  gap: 0.35rem;
+}
+
+[data-sidebar="menu-button"] {
+  min-height: 2.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  position: relative;
+}
+
+[data-sidebar="menu-button"]:hover {
+  background: hsl(var(--primary) / 0.07);
+  border-color: hsl(var(--primary) / 0.16);
+}
+
+[data-sidebar="menu-button"][data-active="true"] {
+  color: hsl(var(--primary));
+  background: linear-gradient(90deg, hsl(var(--primary) / 0.14), hsl(var(--primary) / 0.035));
+  border-color: hsl(var(--primary) / 0.28);
+  box-shadow: inset 2px 0 0 hsl(var(--primary)), 0 0 22px hsl(var(--primary) / 0.045);
+}
+
+[data-sidebar="menu-button"][data-active="true"] svg {
+  color: hsl(var(--primary));
+}
+
+[data-sidebar="separator"] {
+  background: hsl(var(--shokd-line));
+}
+
+/* Mobile navigation: a single dock with a clear active indicator. */
+nav[aria-label="Primary"].fixed {
+  background: hsl(210 16% 4% / 0.96);
+  border-color: hsl(var(--shokd-line));
+  box-shadow: 0 -12px 32px hsl(0 0% 0% / 0.28);
+}
+
+nav[aria-label="Primary"] a[aria-current="page"] {
+  position: relative;
+  color: hsl(var(--primary));
+}
+
+nav[aria-label="Primary"] a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 28%;
+  right: 28%;
+  height: 2px;
+  border-radius: 0 0 3px 3px;
+  background: hsl(var(--primary));
+  box-shadow: 0 0 12px hsl(var(--primary) / 0.55);
+}
+
+/* Tables, lists and repeated content blocks across non-profile pages. */
+main table,
+[role="main"] table {
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border-radius: 0.55rem;
+}
+
+main thead,
+[role="main"] thead {
+  background: hsl(var(--shokd-panel-raised));
+}
+
+main tbody tr,
+[role="main"] tbody tr {
+  transition: background-color 140ms ease;
+}
+
+main tbody tr:hover,
+[role="main"] tbody tr:hover {
+  background: hsl(var(--primary) / 0.035);
+}
+
+/* Interactive chips and tabs retain their existing dimensions and typography. */
+main [role="tab"],
+main [role="tablist"] button,
+[role="main"] [role="tab"],
+[role="main"] [role="tablist"] button {
+  border-color: hsl(var(--shokd-line));
+}
+
+main [role="tab"][aria-selected="true"],
+main [role="tablist"] button[aria-selected="true"],
+[role="main"] [role="tab"][aria-selected="true"],
+[role="main"] [role="tablist"] button[aria-selected="true"] {
+  color: hsl(var(--primary));
+  border-color: hsl(var(--primary) / 0.38);
+  background: hsl(var(--primary) / 0.09);
+}
+
+@media (min-width: 768px) {
+  main,
+  [role="main"] {
+    isolation: isolate;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main *,
+  [role="main"] * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
