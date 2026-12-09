@@ -3,11 +3,10 @@
 GRANT SELECT ON TABLE public.card_info TO service_role;
 GRANT SELECT ON TABLE public.card_unlocks TO service_role;
 
--- The private helper is used by trusted backend validation. The service role needs
--- schema usage as well as function execution; browser roles receive neither here.
+-- FFA seat-color validation is performed in the authenticated lobby RPCs.
+-- No private.valid_match_seat_colors helper exists in the migration history,
+-- so do not attempt to grant privileges on a function that is not installed.
 GRANT USAGE ON SCHEMA private TO service_role;
-REVOKE ALL ON FUNCTION private.valid_match_seat_colors(jsonb, text, integer) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION private.valid_match_seat_colors(jsonb, text, integer) TO service_role;
 
 -- Standard Duel rows require an empty JSON object for seat colors, not an array.
 ALTER TABLE public.matches ALTER COLUMN seat_colors SET DEFAULT '{}'::jsonb;
