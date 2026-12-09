@@ -55,54 +55,63 @@ export default function Profile() {
 
   return (
     <ProfileSectionLayout active="overview" displayName={playerName}>
-      <div className="profile-overview-grid">
-        <div className="profile-stat-grid">
-          <section className="profile-stat-box">
-            <h2>Units Deployed:</h2>
-            <strong>—</strong>
-          </section>
-          <section className="profile-stat-box">
-            <h2>Units Overloaded:</h2>
-            <strong>—</strong>
-          </section>
-          <section className="profile-stat-box">
-            <h2>Fastest Game (turns):</h2>
-            <strong>—</strong>
-          </section>
-          <section className="profile-stat-box">
-            <h2>Slowest Game (turns):</h2>
-            <strong>—</strong>
-          </section>
-        </div>
-        <section className="profile-games-donut" aria-label={`${games} games played, ${wins} wins`}>
-          <div className="profile-games-donut-inner">
-            <span>Games:</span><strong>{loading ? '…' : games}</strong>
-            <small>Wins<br />{wins}</small>
+      <div className="profile-overview-page">
+        <div className="profile-page-heading">
+          <div>
+            <p className="profile-eyebrow">COMMAND RECORD / 01</p>
+            <h1 className="profile-display-title">Player overview</h1>
+            <p className="profile-page-description">Your performance record and deployment preferences.</p>
           </div>
-        </section>
-        <section className="profile-win-rate"><span>Win Rate:</span><strong>{loading ? '…' : `${rate}%`}</strong></section>
-        <div className="profile-overview-links">
-          <Link to="/history">Match history</Link>
-          {isDeveloper && <Link to="/admin">Admin</Link>}
+          <span className="profile-status-mark"><span /> ACTIVE PILOT</span>
         </div>
-      </div>
 
-      {form && (
-        <section className="profile-preferences-panel">
-          <h2>Account preferences</h2>
-          <label>Player name
-            <input value={form.display_name} onChange={(e) => { setSaved(false); setForm({ ...form, display_name: e.target.value }); }} maxLength={24} placeholder="Your name" />
-          </label>
-          <div className="profile-choice-group"><span>Default mode</span>
-            {MODES.map((option) => <button key={option.id} type="button" onClick={() => { setSaved(false); setForm({ ...form, default_mode: option.id }); }} className={cn(form.default_mode === option.id && 'is-selected')}>{option.label}</button>)}
+        <div className="profile-overview-grid">
+          <section className="profile-performance-panel">
+            <div className="profile-panel-heading">
+              <div><p className="profile-eyebrow">FIELD METRICS</p><h2>Performance</h2></div>
+              <span className="profile-panel-index">01—04</span>
+            </div>
+            <div className="profile-stat-grid">
+              <section className="profile-stat-box"><span>UNITS DEPLOYED</span><strong>—</strong><small>Lifetime total</small></section>
+              <section className="profile-stat-box"><span>UNITS OVERLOADED</span><strong>—</strong><small>Lifetime total</small></section>
+              <section className="profile-stat-box"><span>FASTEST GAME</span><strong>—</strong><small>Turns</small></section>
+              <section className="profile-stat-box"><span>SLOWEST GAME</span><strong>—</strong><small>Turns</small></section>
+            </div>
+          </section>
+
+          <div className="profile-results-column">
+            <section className="profile-results-panel">
+              <div className="profile-panel-heading"><div><p className="profile-eyebrow">MATCH RECORD</p><h2>Results</h2></div></div>
+              <div className="profile-results-content">
+                <div className="profile-games-donut" aria-label={`${games} games played, ${wins} wins`}>
+                  <div className="profile-games-donut-inner"><span>GAMES</span><strong>{loading ? '…' : games}</strong><small>{wins} WINS</small></div>
+                </div>
+                <div className="profile-win-rate"><span>WIN RATE</span><strong>{loading ? '…' : `${rate}%`}</strong></div>
+              </div>
+              <div className="profile-overview-links">
+                <Link to="/history">View match history <span aria-hidden="true">↗</span></Link>
+                {isDeveloper && <Link to="/admin">Admin console <span aria-hidden="true">↗</span></Link>}
+              </div>
+            </section>
           </div>
-          <div className="profile-choice-group"><span>Default bot difficulty</span>
-            {Object.keys(DIFFICULTY_LABELS).map((id) => <button key={id} type="button" onClick={() => { setSaved(false); setForm({ ...form, default_difficulty: id }); }} className={cn(form.default_difficulty === id && 'is-selected')}>{DIFFICULTY_LABELS[id]}</button>)}
-          </div>
-          <button type="button" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button>
-          {saved && <span role="status">Saved</span>}
-        </section>
-      )}
+        </div>
+
+        {form && (
+          <section className="profile-preferences-panel">
+            <div className="profile-panel-heading"><div><p className="profile-eyebrow">PERSONAL CONFIGURATION</p><h2>Account preferences</h2></div></div>
+            <label className="profile-name-field">Player name
+              <input value={form.display_name} onChange={(e) => { setSaved(false); setForm({ ...form, display_name: e.target.value }); }} maxLength={24} placeholder="Your name" />
+            </label>
+            <div className="profile-choice-group"><span>Default mode</span>
+              {MODES.map((option) => <button key={option.id} type="button" onClick={() => { setSaved(false); setForm({ ...form, default_mode: option.id }); }} className={cn(form.default_mode === option.id && 'is-selected')}>{option.label}</button>)}
+            </div>
+            <div className="profile-choice-group"><span>Default bot difficulty</span>
+              {Object.keys(DIFFICULTY_LABELS).map((id) => <button key={id} type="button" onClick={() => { setSaved(false); setForm({ ...form, default_difficulty: id }); }} className={cn(form.default_difficulty === id && 'is-selected')}>{DIFFICULTY_LABELS[id]}</button>)}
+            </div>
+            <div className="profile-save-row"><button type="button" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button>{saved && <span role="status">Configuration saved</span>}</div>
+          </section>
+        )}
+      </div>
     </ProfileSectionLayout>
   );
 }
