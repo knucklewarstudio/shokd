@@ -75,3 +75,174 @@
   .profile-collection-stat strong) {
   font-family: var(--font-mono);
 }
+
+
+/* ---- Profile + achievement visual refresh --------------------------- */
+.profile-mockup-shell {
+  display: block;
+  min-height: 100vh;
+  padding: 0 clamp(16px, 4vw, 56px) 48px;
+  background:
+    radial-gradient(ellipse at 78% 0%, hsl(var(--primary) / .075), transparent 34rem),
+    hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-body);
+}
+.profile-command-header {
+  width: min(100%, 1440px);
+  min-height: 82px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.profile-command-identity { display:flex; align-items:center; gap:18px; min-width:220px; }
+.profile-command-brand { color:hsl(var(--primary)); font:700 19px/1 var(--font-display); letter-spacing:.2em; text-decoration:none; }
+.profile-command-divider { width:1px; height:34px; background:hsl(var(--border)); }
+.profile-command-player { display:grid; gap:4px; min-width:0; }
+.profile-command-kicker,.profile-eyebrow { color:hsl(var(--muted-foreground)); font:500 9px/1.2 var(--font-mono); letter-spacing:.18em; text-transform:uppercase; }
+.profile-command-name { max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:hsl(var(--foreground)); font:600 13px/1.2 var(--font-heading); }
+.profile-mockup-nav { display:flex; align-items:center; justify-content:center; gap:5px; min-width:0; }
+.profile-mockup-tab {
+  min-height:38px; padding:0 13px; display:flex; align-items:center; justify-content:center;
+  clip-path:none; border:1px solid transparent; border-radius:7px; background:transparent;
+  color:hsl(var(--muted-foreground)); font:500 10px/1 var(--font-mono); letter-spacing:.04em;
+  text-decoration:none; white-space:nowrap; transition:color .16s ease,background .16s ease,border-color .16s ease;
+}
+.profile-mockup-tab.is-active { color:hsl(var(--primary)); background:hsl(var(--primary)/.09); border-color:hsl(var(--primary)/.28); }
+.profile-mockup-tab:hover { color:hsl(var(--foreground)); background:hsl(var(--secondary)); filter:none; }
+.profile-mockup-account-actions { display:flex; align-items:center; gap:14px; margin:0; font:500 10px/1 var(--font-mono); text-transform:uppercase; letter-spacing:.08em; }
+.profile-mockup-account-actions a { color:hsl(var(--primary)); text-decoration:none; }
+.profile-mockup-account-actions button { border:0; background:none; color:hsl(var(--muted-foreground)); cursor:pointer; font:inherit; }
+.profile-mockup-content { width:min(100%,1440px); max-width:none; margin:0 auto; padding:clamp(28px,4vw,54px) 0 24px; }
+.profile-overview-page,.achievement-page { display:grid; gap:28px; }
+.profile-page-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; padding-bottom:22px; border-bottom:1px solid hsl(var(--border)); }
+.profile-display-title { margin-top:8px; color:hsl(var(--foreground)); font:600 clamp(30px,4vw,46px)/1.02 var(--font-display); letter-spacing:-.045em; }
+.profile-page-description { margin-top:9px; color:hsl(var(--muted-foreground)); font:400 13px/1.6 var(--font-body); }
+.profile-status-mark { display:flex; align-items:center; gap:8px; padding:8px 11px; border:1px solid hsl(var(--primary)/.25); border-radius:6px; color:hsl(var(--primary)); font:500 9px/1 var(--font-mono); letter-spacing:.12em; white-space:nowrap; }
+.profile-status-mark span { width:6px; height:6px; border-radius:50%; background:hsl(var(--primary)); box-shadow:0 0 10px hsl(var(--primary)/.8); }
+.profile-overview-grid { grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr); gap:18px; align-items:stretch; }
+.profile-performance-panel,.profile-results-panel,.profile-preferences-panel,.achievement-command-panel,.achievement-objectives-section,.achievement-reveal-panel {
+  border:1px solid hsl(var(--border)); border-radius:12px; background:linear-gradient(145deg,hsl(var(--card)),hsl(var(--background))); 
+}
+.profile-performance-panel,.profile-results-panel { padding:clamp(17px,2.4vw,26px); }
+.profile-panel-heading,.achievement-section-heading { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:20px; }
+.profile-panel-heading h2,.achievement-section-heading h2 { margin-top:6px; color:hsl(var(--foreground)); font:600 20px/1.1 var(--font-heading); letter-spacing:-.025em; }
+.profile-panel-index { color:hsl(var(--muted-foreground)); font:10px var(--font-mono); }
+.profile-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.profile-stat-box { height:auto; min-height:136px; align-items:flex-start; justify-content:space-between; padding:16px; text-align:left; border-radius:8px; background:hsl(var(--background)/.58); border-color:hsl(var(--border)); }
+.profile-stat-box span { color:hsl(var(--muted-foreground)); font:500 9px/1.35 var(--font-mono); letter-spacing:.1em; }
+.profile-stat-box strong { align-self:flex-start; color:hsl(var(--foreground)); font:600 34px/1 var(--font-display); }
+.profile-stat-box small { color:hsl(var(--muted-foreground)); font:400 10px var(--font-body); }
+.profile-results-column { min-width:0; }
+.profile-results-panel { height:100%; display:flex; flex-direction:column; }
+.profile-results-content { display:grid; grid-template-columns:minmax(120px,1fr) minmax(100px,.7fr); gap:14px; align-items:center; flex:1; }
+.profile-games-donut { width:min(100%,190px); margin:0 auto; border:8px solid hsl(var(--secondary)); background:conic-gradient(hsl(var(--primary)) 0 72%,hsl(var(--secondary)) 72% 100%); }
+.profile-games-donut-inner { width:72%; height:72%; border:0; background:hsl(var(--card)); }
+.profile-games-donut-inner span { color:hsl(var(--muted-foreground)); font:500 8px var(--font-mono); letter-spacing:.12em; }
+.profile-games-donut-inner strong { color:hsl(var(--foreground)); font:600 30px var(--font-display); }
+.profile-games-donut-inner small { position:static; margin-top:4px; color:hsl(var(--primary)); font:500 8px var(--font-mono); letter-spacing:.08em; }
+.profile-win-rate { grid-column:auto; grid-row:auto; min-height:0; align-items:flex-start; justify-content:center; padding:14px; border:1px solid hsl(var(--border)); border-radius:8px; background:hsl(var(--background)/.58); }
+.profile-win-rate span { font:500 9px var(--font-mono); letter-spacing:.12em; color:hsl(var(--muted-foreground)); }
+.profile-win-rate strong { margin-top:8px; color:hsl(var(--primary)); font:600 clamp(28px,4vw,42px)/1 var(--font-display); }
+.profile-overview-links { grid-column:1/-1; grid-row:auto; display:flex; flex-wrap:wrap; gap:16px; margin-top:20px; padding-top:16px; border-top:1px solid hsl(var(--border)); font:500 10px var(--font-mono); text-decoration:none; text-transform:uppercase; letter-spacing:.06em; }
+.profile-overview-links a { color:hsl(var(--muted-foreground)); text-decoration:none; }
+.profile-overview-links a:hover { color:hsl(var(--primary)); }
+.profile-preferences-panel { margin-top:0; padding:clamp(17px,2.4vw,26px); gap:16px; }
+.profile-preferences-panel h2 { font:600 20px var(--font-heading); }
+.profile-name-field { max-width:520px; color:hsl(var(--muted-foreground)); font:500 11px var(--font-mono); text-transform:uppercase; letter-spacing:.08em; }
+.profile-preferences-panel input { margin-top:7px; border:1px solid hsl(var(--border)); border-radius:7px; background:hsl(var(--background)); color:hsl(var(--foreground)); font:400 13px var(--font-body); }
+.profile-choice-group { gap:7px; }
+.profile-choice-group span { color:hsl(var(--muted-foreground)); font:500 10px var(--font-mono); letter-spacing:.08em; text-transform:uppercase; }
+.profile-choice-group button,.profile-preferences-panel>button,.profile-save-row button { border:1px solid hsl(var(--border)); border-radius:7px; background:hsl(var(--secondary)); color:hsl(var(--foreground)); font:500 10px var(--font-mono); }
+.profile-choice-group button.is-selected { border-color:hsl(var(--primary)/.55); background:hsl(var(--primary)/.1); color:hsl(var(--primary)); }
+.profile-save-row { display:flex; align-items:center; gap:14px; }
+.profile-save-row button { padding:11px 16px; background:hsl(var(--primary)); border-color:hsl(var(--primary)); color:hsl(var(--primary-foreground)); }
+.profile-save-row button:disabled { opacity:.55; }
+.profile-save-row span { color:hsl(var(--primary)); font:10px var(--font-mono); }
+
+.achievement-page-heading { align-items:flex-end; }
+.achievement-heading-links { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.achievement-heading-links a,.achievement-signin-link { padding:10px 13px; border:1px solid hsl(var(--border)); border-radius:7px; color:hsl(var(--muted-foreground)); font:500 9px var(--font-mono); letter-spacing:.07em; text-decoration:none; text-transform:uppercase; }
+.achievement-heading-links a.is-primary { border-color:hsl(var(--primary)/.45); background:hsl(var(--primary)/.1); color:hsl(var(--primary)); }
+.achievement-content-stack { display:grid; gap:20px; }
+.achievement-command-panel { display:grid; grid-template-columns:minmax(0,1fr) 190px 190px; gap:20px; align-items:stretch; padding:clamp(18px,2.6vw,28px); }
+.achievement-command-copy h2 { margin-top:10px; color:hsl(var(--foreground)); font:600 clamp(20px,2.5vw,27px)/1.15 var(--font-heading); letter-spacing:-.03em; }
+.achievement-command-copy>p:not(.profile-eyebrow) { max-width:560px; margin-top:9px; color:hsl(var(--muted-foreground)); font:400 12px/1.65 var(--font-body); }
+.achievement-signin-link { display:inline-flex; margin-top:16px; color:hsl(var(--primary)); }
+.achievement-supply-count,.achievement-metrics>div { display:flex; flex-direction:column; justify-content:center; padding:16px; border:1px solid hsl(var(--border)); border-radius:8px; background:hsl(var(--background)/.58); }
+.achievement-supply-count>span,.achievement-metrics span { color:hsl(var(--muted-foreground)); font:500 8px var(--font-mono); letter-spacing:.13em; }
+.achievement-supply-count>strong,.achievement-metrics strong { margin:9px 0 12px; color:hsl(var(--foreground)); font:600 34px/1 var(--font-display); }
+.achievement-metrics { display:grid; gap:8px; }
+.achievement-metrics>div { min-height:80px; }
+.achievement-metrics strong { margin:8px 0 0; font-size:25px; }
+.achievement-metrics strong small { color:hsl(var(--muted-foreground)); font:400 13px var(--font-mono); }
+.achievement-supply-count button { margin-top:auto; padding:10px 8px; border:1px solid hsl(var(--primary)/.4); border-radius:6px; background:hsl(var(--primary)/.1); color:hsl(var(--primary)); font:500 9px var(--font-mono); text-transform:uppercase; letter-spacing:.06em; }
+.achievement-supply-count button:disabled { opacity:.5; cursor:not-allowed; }
+.achievement-objectives-section { padding:clamp(17px,2.4vw,26px); }
+.achievement-section-heading { margin-bottom:16px; }
+.achievement-section-heading>span { color:hsl(var(--primary)); font:500 9px var(--font-mono); letter-spacing:.12em; }
+.achievement-list { display:grid; gap:9px; }
+.achievement-row { display:grid; grid-template-columns:36px minmax(0,1fr) auto; gap:13px; align-items:center; padding:15px; border:1px solid hsl(var(--border)); border-radius:8px; background:hsl(var(--background)/.55); }
+.achievement-row.is-complete { border-color:hsl(var(--primary)/.24); }
+.achievement-row-marker { width:32px; height:32px; display:grid; place-items:center; border:1px solid hsl(var(--border)); border-radius:8px; color:hsl(var(--muted-foreground)); font:600 14px var(--font-display); }
+.achievement-row.is-complete .achievement-row-marker { border-color:hsl(var(--primary)/.35); background:hsl(var(--primary)/.1); color:hsl(var(--primary)); }
+.achievement-row-main { min-width:0; }
+.achievement-row-title-line { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.achievement-row-title-line h3 { color:hsl(var(--foreground)); font:600 13px/1.3 var(--font-heading); }
+.achievement-row-main>p { margin-top:4px; color:hsl(var(--muted-foreground)); font:400 11px/1.45 var(--font-body); }
+.achievement-set-tag,.achievement-claimed-tag { padding:3px 6px; border:1px solid hsl(var(--accent)/.3); border-radius:4px; color:hsl(var(--accent)); font:500 7px var(--font-mono); letter-spacing:.1em; }
+.achievement-claimed-tag { border-color:hsl(var(--primary)/.3); color:hsl(var(--primary)); }
+.achievement-progress-line { display:flex; align-items:center; gap:10px; margin-top:11px; }
+.achievement-progress-track { height:4px; flex:1; overflow:hidden; border-radius:99px; background:hsl(var(--secondary)); }
+.achievement-progress-track span { display:block; height:100%; border-radius:inherit; background:hsl(var(--primary)); transition:width .35s ease; }
+.achievement-progress-count { color:hsl(var(--foreground)); font:500 9px var(--font-mono); white-space:nowrap; }
+.achievement-progress-count i { color:hsl(var(--muted-foreground)); font-style:normal; }
+.achievement-claim-button { min-width:100px; padding:9px 11px; border:1px solid hsl(var(--primary)/.4); border-radius:6px; background:hsl(var(--primary)/.1); color:hsl(var(--primary)); font:500 8px var(--font-mono); text-transform:uppercase; letter-spacing:.06em; }
+.achievement-claim-button:disabled { border-color:hsl(var(--border)); background:transparent; color:hsl(var(--muted-foreground)); cursor:not-allowed; }
+.achievement-reveal-panel { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:20px; border-color:hsl(var(--primary)/.35); }
+.achievement-reveal-panel h2 { margin-top:6px; color:hsl(var(--foreground)); font:600 21px var(--font-heading); }
+.achievement-reveal-panel p:not(.profile-eyebrow) { margin-top:5px; color:hsl(var(--muted-foreground)); font:12px/1.5 var(--font-body); }
+.achievement-reveal-panel span { display:inline-block; margin-top:9px; color:hsl(var(--primary)); font:9px var(--font-mono); text-transform:uppercase; }
+.achievement-reveal-panel>a { color:hsl(var(--primary)); font:500 9px var(--font-mono); text-decoration:none; text-transform:uppercase; white-space:nowrap; }
+.achievement-feedback { padding:12px 15px; border:1px solid hsl(var(--border)); border-radius:7px; color:hsl(var(--muted-foreground)); font:11px var(--font-body); }
+
+@media(max-width:1050px) {
+  .profile-command-header { flex-wrap:wrap; padding:14px 0; }
+  .profile-command-identity { flex:1; }
+  .profile-mockup-nav { order:3; width:100%; justify-content:flex-start; overflow-x:auto; }
+  .achievement-command-panel { grid-template-columns:minmax(0,1fr) 170px; }
+  .achievement-metrics { grid-column:1/-1; grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:760px) {
+  .profile-mockup-shell { padding:0 14px 30px; }
+  .profile-command-header { gap:12px; min-height:0; }
+  .profile-command-identity { min-width:0; gap:11px; }
+  .profile-command-brand { font-size:16px; }
+  .profile-command-name { max-width:130px; }
+  .profile-mockup-account-actions { gap:9px; font-size:9px; }
+  .profile-mockup-nav { gap:3px; padding:4px 0 1px; }
+  .profile-mockup-tab { min-height:34px; padding:0 10px; font-size:9px; }
+  .profile-mockup-content { padding-top:26px; }
+  .profile-page-heading { align-items:flex-start; flex-direction:column; }
+  .profile-status-mark { align-self:flex-start; }
+  .profile-overview-grid { grid-template-columns:1fr; }
+  .profile-stat-box { min-height:112px; padding:12px; }
+  .profile-stat-box strong { font-size:29px; }
+  .profile-results-content { grid-template-columns:minmax(120px,1fr) minmax(100px,.7fr); }
+  .achievement-heading-links { width:100%; }
+  .achievement-heading-links a { flex:1; text-align:center; padding:9px 7px; }
+  .achievement-command-panel { grid-template-columns:1fr 1fr; gap:10px; }
+  .achievement-command-copy { grid-column:1/-1; }
+  .achievement-supply-count { min-height:150px; }
+  .achievement-metrics { grid-column:auto; grid-template-columns:1fr; }
+  .achievement-row { grid-template-columns:30px minmax(0,1fr); gap:10px; padding:12px; }
+  .achievement-row-marker { width:28px; height:28px; }
+  .achievement-claim-button { grid-column:2; justify-self:start; }
+  .achievement-reveal-panel { align-items:flex-start; flex-direction:column; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .profile-mockup-tab,.achievement-progress-track span { transition:none; }
+}
