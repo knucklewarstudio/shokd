@@ -57,9 +57,10 @@ test('newly deployed units receive IDs that cannot collide with existing match o
   }
   state.hand.player = ['livewire'];
   state.voltage.player = 10;
+  const spawn = { row: state.homes.player.row - 1, col: state.homes.player.col };
 
   const result = applyAction(state, {
-    type: 'PLAY', owner: 'player', handIndex: 0, row: 7, col: 4,
+    type: 'PLAY', owner: 'player', handIndex: 0, ...spawn,
   });
   assert.notEqual(result, state, 'the legal deployment should be applied');
   const deployed = result.objects.find((object) => object.owner === 'player');
