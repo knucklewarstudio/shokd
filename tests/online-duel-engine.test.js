@@ -53,7 +53,7 @@ test('newly deployed units receive IDs that cannot collide with existing match o
   // Simulate a fresh Edge Function isolate whose module-level UID counter has
   // restarted while the persisted match already contains earlier generated IDs.
   for (let index = 1; index <= 50; index += 1) {
-    state.objects.push({ uid: `o${index}`, owner: 'bot', kind: 'unit', row: 0, col: index % 9 });
+    state.objects.push({ uid: `o${index}`, owner: 'bot', kind: 'unit', props: [], propertyEffects: [], row: 0, col: index % 9 });
   }
   state.hand.player = ['livewire'];
   state.voltage.player = 10;
