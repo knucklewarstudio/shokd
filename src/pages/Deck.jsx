@@ -152,6 +152,12 @@ export default function Deck() {
   return (
     <ProfileSectionLayout active="collection">
       <div className="bcp-page min-h-screen bg-background pb-16">
+      <section className="profile-collection-summary">
+        <div className="profile-collection-unlocked"><h2>Cards Unlocked:</h2><strong>{unlocked.length}/{CARD_LIBRARY.length}</strong></div>
+        <div className="profile-collection-stat"><h3>Decks:</h3><strong>{decks.length}</strong></div>
+        <div className="profile-collection-stat"><h3>Favorite Card:</h3><strong>Not tracked</strong></div>
+        <div className="profile-collection-stat"><h3>Favorite Deck:</h3><strong>Not tracked</strong></div>
+      </section>
       <header className="pt-safe sticky top-0 z-20 border-b border-border/70 bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
           <MobileHeader title="Deck builder" />
