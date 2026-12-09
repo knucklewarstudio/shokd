@@ -52,3 +52,6 @@
 .profile-settings-danger .bcp-panel button{min-width:55%;min-height:64px}
 .profile-settings-audio{border:1px solid hsl(var(--border));background:hsl(var(--card));color:hsl(var(--card-foreground));padding:18px}
 .profile-settings-audio h2{font-size:20px;margin-bottom:14px}
+
+@media(max-width:900px) and (min-width:761px){.profile-overview-grid{gap:18px}.profile-stat-grid{gap:16px 12px}}
+@media(max-width:760px){.profile-win-rate{grid-column:1;grid-row:auto}.profile-overview-links{grid-column:1;grid-row:auto}}
