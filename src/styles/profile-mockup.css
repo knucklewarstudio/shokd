@@ -76,14 +76,12 @@
   font-family: var(--font-mono);
 }
 
-
-/* ---- Shokd profile + progression refresh -------------------------------- */
 .profile-mockup-shell {
   --profile-surface: hsl(210 14% 7%);
   --profile-surface-raised: hsl(210 13% 9%);
   --profile-line: hsl(210 12% 18%);
   --profile-muted: hsl(var(--muted-foreground));
-  font-family: var(--font-body);
+  
   padding-top: 24px;
 }
 .profile-mockup-sidebar {
@@ -94,23 +92,23 @@
 .profile-mockup-player {
   min-height: 58px;
   margin: 0 0 18px 12px;
-  font-family: var(--font-display);
-  font-size: clamp(18px, 1.8vw, 24px);
-  font-weight: 700;
-  letter-spacing: -0.045em;
+  
+  
+  
+  
 }
-.profile-mockup-player span { opacity: .55; font-size: 14px; }
+.profile-mockup-player span { opacity: .55;  }
 .profile-mockup-nav { gap: 9px; }
 .profile-mockup-tab {
   min-height: 54px;
   justify-content: flex-start;
   padding: 10px 24px 10px 28px;
   clip-path: polygon(7% 0,100% 0,93% 100%,0 100%);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: .09em;
-  text-transform: uppercase;
+  
+  
+  
+  
+  
   background: linear-gradient(105deg,hsl(var(--secondary)) 0%,hsl(var(--card)) 100%);
 }
 .profile-mockup-tab.is-active {
@@ -119,10 +117,10 @@
 }
 .profile-mockup-account-actions {
   margin: 22px 10px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  
+  
+  
+  
 }
 .profile-mockup-account-actions a,
 .profile-mockup-account-actions button { color: hsl(var(--muted-foreground)); }
@@ -131,26 +129,26 @@
 .profile-page-heading { margin: 0 0 26px; }
 .profile-eyebrow {
   color: hsl(var(--primary));
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: .2em;
-  line-height: 1.5;
-  text-transform: uppercase;
+  
+  
+  
+  
+  
+  
 }
 .profile-eyebrow span { color: hsl(var(--muted-foreground)); }
 .profile-page-heading h1 {
   margin-top: 8px;
-  font-family: var(--font-display);
-  font-size: clamp(28px,4vw,42px);
-  font-weight: 700;
-  letter-spacing: -.055em;
-  line-height: 1.05;
+  
+  
+  
+  
+  
 }
 .profile-page-heading > p:last-child {
   margin-top: 9px;
   color: hsl(var(--muted-foreground));
-  font-size: 13px;
+  
 }
 .profile-overview-grid { gap: 20px; }
 .profile-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
@@ -180,31 +178,31 @@
 }
 .profile-stat-index {
   color: hsl(var(--muted-foreground));
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: .15em;
+  
+  
+  
 }
 .profile-stat-box h2 {
   color: hsl(var(--secondary-foreground));
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 500;
+  
+  
+  
 }
 .profile-stat-box strong {
   margin-top: auto;
   color: hsl(var(--foreground));
-  font-family: var(--font-display);
-  font-size: clamp(30px,3vw,42px);
-  font-weight: 600;
-  letter-spacing: -.06em;
-  line-height: 1;
+  
+  
+  
+  
+  
 }
 .profile-stat-box small {
   color: hsl(var(--muted-foreground));
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: .13em;
-  text-transform: uppercase;
+  
+  
+  
+  
 }
 .profile-performance-column { min-width: 0; }
 .profile-games-card {
@@ -217,9 +215,9 @@
 .profile-card-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .profile-live-indicator {
   color: hsl(var(--primary));
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: .14em;
+  
+  
+  
 }
 .profile-live-indicator::before {
   display:inline-block;
@@ -242,16 +240,16 @@
   width: 78%;height:78%;border:0;background:var(--profile-surface);
 }
 .profile-games-donut-inner span {
-  color:hsl(var(--muted-foreground));font-family:var(--font-mono);
-  font-size:8px;letter-spacing:.14em;
+  color:hsl(var(--muted-foreground));
+  
 }
 .profile-games-donut-inner strong {
-  margin:5px 0;color:hsl(var(--foreground));font-family:var(--font-display);
-  font-size:clamp(34px,4vw,48px);font-weight:700;letter-spacing:-.06em;
+  margin:5px 0;color:hsl(var(--foreground));
+  
 }
 .profile-games-donut-inner small {
-  position:static;color:hsl(var(--primary));font-family:var(--font-mono);
-  font-size:8px;letter-spacing:.14em;
+  position:static;color:hsl(var(--primary));
+  
 }
 .profile-win-rate {
   min-height:0;grid-column:auto;grid-row:auto;flex-direction:row;
@@ -260,12 +258,12 @@
   background:transparent;
 }
 .profile-win-rate span {
-  color:hsl(var(--muted-foreground));font-family:var(--font-mono);
-  font-size:9px;letter-spacing:.15em;
+  color:hsl(var(--muted-foreground));
+  
 }
 .profile-win-rate strong {
-  color:hsl(var(--primary));font-family:var(--font-display);
-  font-size:26px;font-weight:700;letter-spacing:-.04em;
+  color:hsl(var(--primary));
+  
 }
 .profile-overview-links {
   grid-column:1/-1;grid-row:auto;gap:10px;text-decoration:none;
@@ -273,8 +271,8 @@
 .profile-overview-links a {
   display:inline-flex;align-items:center;gap:16px;padding:12px 15px;
   border:1px solid var(--profile-line);background:var(--profile-surface);
-  color:hsl(var(--secondary-foreground));font-family:var(--font-mono);
-  font-size:9px;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;
+  color:hsl(var(--secondary-foreground));
+  text-decoration:none;
   transition:border-color .15s ease,color .15s ease;
 }
 .profile-overview-links a:hover { border-color:hsl(var(--primary) / .55);color:hsl(var(--primary)); }
@@ -283,28 +281,28 @@
   border-radius:3px;background:var(--profile-surface);gap:16px;
 }
 .profile-preferences-heading h2 {
-  margin-top:5px;font-family:var(--font-heading);font-size:21px;font-weight:600;
+  margin-top:5px;
 }
-.profile-preferences-heading > p:last-child { margin-top:5px;color:hsl(var(--muted-foreground));font-size:12px; }
-.profile-preferences-panel label { color:hsl(var(--secondary-foreground));font-size:12px;font-weight:500; }
+.profile-preferences-heading > p:last-child { margin-top:5px;color:hsl(var(--muted-foreground)); }
+.profile-preferences-panel label { color:hsl(var(--secondary-foreground)); }
 .profile-preferences-panel input {
   min-height:42px;border:1px solid var(--profile-line);border-radius:2px;
-  background:hsl(var(--background));color:hsl(var(--foreground));font:14px var(--font-body);
+  background:hsl(var(--background));color:hsl(var(--foreground));
 }
 .profile-choice-group span {
-  color:hsl(var(--muted-foreground));font-family:var(--font-mono);
-  font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+  color:hsl(var(--muted-foreground));
+  
 }
 .profile-choice-group button,.profile-save-row button {
   min-height:38px;padding:8px 13px;border:1px solid var(--profile-line);
   border-radius:2px;background:hsl(var(--secondary));color:hsl(var(--secondary-foreground));
-  font-family:var(--font-mono);font-size:9px;letter-spacing:.07em;text-transform:uppercase;
+  
 }
 .profile-choice-group button.is-selected,.profile-save-row button {
   border-color:hsl(var(--primary) / .6);background:hsl(var(--primary) / .10);color:hsl(var(--primary));
 }
 .profile-save-row { display:flex;align-items:center;gap:12px;flex-wrap:wrap; }
-.profile-save-row span { color:hsl(var(--primary));font-family:var(--font-mono);font-size:9px;text-transform:uppercase; }
+.profile-save-row span { color:hsl(var(--primary)); }
 
 .profile-section-achievements .profile-mockup-content { max-width:1100px; }
 .profile-achievements-page { padding:0!important; }
@@ -313,8 +311,8 @@
 .profile-achievements-links { display:flex;gap:7px; }
 .profile-achievements-page .bcp-chip {
   min-height:34px;padding:8px 12px;border:1px solid var(--profile-line);
-  border-radius:2px;font-family:var(--font-mono);font-size:8px;
-  letter-spacing:.1em;text-transform:uppercase;
+  border-radius:2px;
+  
 }
 .profile-achievements-page .bcp-chip-on { border-color:hsl(var(--primary) / .45); }
 .profile-achievements-stack { display:grid;gap:18px; }
@@ -331,10 +329,10 @@
 }
 .profile-achievements-hero-copy { position:relative;z-index:1;max-width:620px; }
 .profile-achievements-hero .bcp-title {
-  font-family:var(--font-display);font-size:clamp(30px,4vw,44px);
-  font-weight:700;letter-spacing:-.055em;line-height:1.05;
+  
+  
 }
-.profile-achievements-description { margin-top:10px;color:hsl(var(--muted-foreground));font-size:13px;line-height:1.7; }
+.profile-achievements-description { margin-top:10px;color:hsl(var(--muted-foreground)); }
 .profile-achievement-metrics {
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:24px;
 }
@@ -343,44 +341,44 @@
   border-radius:2px;background:hsl(210 14% 5% / .72);
 }
 .profile-metric-value {
-  color:hsl(var(--primary));font-family:var(--font-display);
-  font-size:clamp(21px,3vw,30px);font-weight:700;letter-spacing:-.05em;
+  color:hsl(var(--primary));
+  
 }
-.profile-metric-value span { color:hsl(var(--muted-foreground));font-size:.55em; }
+.profile-metric-value span { color:hsl(var(--muted-foreground)); }
 .profile-metric-label {
-  margin-top:5px;color:hsl(var(--muted-foreground));font-family:var(--font-mono);
-  font-size:8px;letter-spacing:.12em;text-transform:uppercase;
+  margin-top:5px;color:hsl(var(--muted-foreground));
+  
 }
 .profile-open-crate {
   display:flex!important;align-items:center;justify-content:space-between;gap:12px;
   width:100%;min-height:48px;margin-top:12px;padding:12px 15px!important;
   border:1px solid hsl(var(--primary) / .55)!important;border-radius:2px!important;
   background:hsl(var(--primary) / .08)!important;color:hsl(var(--primary))!important;
-  font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  
 }
 .profile-open-crate:disabled { opacity:.5; }
-.profile-open-crate-count { color:hsl(var(--muted-foreground));font-size:8px; }
+.profile-open-crate-count { color:hsl(var(--muted-foreground)); }
 .profile-unlocked-card { margin-top:14px;padding:16px!important;border-color:hsl(var(--primary) / .4)!important; }
 .profile-unlocked-card-name {
-  margin-top:7px;font-family:var(--font-heading);font-size:18px;font-weight:600;
+  margin-top:7px;
 }
 .profile-unlocked-card-name span {
   display:block;margin-top:4px;color:hsl(var(--muted-foreground));
-  font-family:var(--font-mono);font-size:8px;letter-spacing:.1em;text-transform:uppercase;
+  
 }
-.profile-unlocked-card-text { margin-top:8px;color:hsl(var(--muted-foreground));font-size:12px;line-height:1.6; }
+.profile-unlocked-card-text { margin-top:8px;color:hsl(var(--muted-foreground)); }
 .profile-unlocked-card-link {
   display:inline-block;margin-top:12px;color:hsl(var(--primary));
-  font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  
 }
 .profile-achievement-list-section { display:grid;gap:12px; }
 .profile-achievement-list-heading { display:flex;align-items:end;justify-content:space-between;gap:12px;padding:0 2px; }
 .profile-achievement-list-heading h2 {
-  margin-top:4px;font-family:var(--font-heading);font-size:21px;font-weight:600;letter-spacing:-.03em;
+  margin-top:4px;
 }
 .profile-achievement-list-heading > span {
-  color:hsl(var(--muted-foreground));font-family:var(--font-mono);
-  font-size:8px;letter-spacing:.12em;text-transform:uppercase;
+  color:hsl(var(--muted-foreground));
+  
 }
 .profile-achievement-list { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
 .achievement-card {
@@ -393,7 +391,7 @@
 .achievement-card-marker {
   display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;
   border:1px solid hsl(var(--border));border-radius:2px;
-  color:hsl(var(--muted-foreground));font-family:var(--font-mono);font-size:16px;
+  color:hsl(var(--muted-foreground));
   background:hsl(var(--background));
 }
 .achievement-card.is-complete .achievement-card-marker {
@@ -403,29 +401,29 @@
 .achievement-card-topline { display:flex;align-items:flex-start;justify-content:space-between;gap:10px; }
 .achievement-card-title-group { display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0; }
 .achievement-card-title-group h3 {
-  color:hsl(var(--foreground));font-family:var(--font-heading);
-  font-size:13px;font-weight:600;letter-spacing:-.02em;
+  color:hsl(var(--foreground));
+  
 }
 .achievement-set-tag {
   padding:2px 5px;border:1px solid hsl(var(--accent) / .4);border-radius:2px;
-  color:hsl(var(--accent));font-family:var(--font-mono);font-size:7px;letter-spacing:.1em;
+  color:hsl(var(--accent));
 }
 .achievement-status,.achievement-claim-button {
   flex:0 0 auto;padding:6px 8px;border:1px solid hsl(var(--primary) / .45);
   border-radius:2px;color:hsl(var(--primary));background:hsl(var(--primary) / .07);
-  font-family:var(--font-mono);font-size:7px;letter-spacing:.1em;text-transform:uppercase;
+  
 }
 .achievement-status.is-claimed { border-color:hsl(var(--primary) / .3); }
 .achievement-claim-button:disabled {
   border-color:var(--profile-line);background:transparent;color:hsl(var(--muted-foreground));opacity:.7;
 }
-.achievement-card-description { margin-top:7px;color:hsl(var(--muted-foreground));font-size:11px;line-height:1.55; }
+.achievement-card-description { margin-top:7px;color:hsl(var(--muted-foreground)); }
 .achievement-progress-row { display:flex;align-items:center;gap:10px;margin-top:14px; }
 .achievement-progress-track { height:4px;flex:1;overflow:hidden;border-radius:99px;background:hsl(var(--secondary)); }
 .achievement-progress-fill { height:100%;border-radius:99px;background:hsl(var(--primary));box-shadow:0 0 9px hsl(var(--primary) / .35);transition:width .45s ease; }
 .achievement-progress-count {
-  color:hsl(var(--muted-foreground));font-family:var(--font-mono);
-  font-size:8px;font-variant-numeric:tabular-nums;white-space:nowrap;
+  color:hsl(var(--muted-foreground));
+  font-variant-numeric:tabular-nums;white-space:nowrap;
 }
 
 @media(max-width:900px) {
@@ -436,13 +434,13 @@
   .profile-mockup-sidebar { position:static; }
   .profile-mockup-player { min-height:40px;margin:0 0 10px 4px; }
   .profile-mockup-nav { gap:7px; }
-  .profile-mockup-tab { min-width:105px;min-height:46px;justify-content:center;padding:8px 13px;font-size:8px; }
+  .profile-mockup-tab { min-width:105px;min-height:46px;justify-content:center;padding:8px 13px; }
   .profile-mockup-account-actions { margin:8px 4px 0; }
   .profile-mockup-content { padding-top:8px; }
   .profile-page-heading { margin-bottom:18px; }
   .profile-stat-box { min-height:132px;padding:13px; }
-  .profile-stat-index { font-size:7px; }
-  .profile-stat-box h2 { font-size:11px; }
+  .profile-stat-index {  }
+  .profile-stat-box h2 {  }
   .profile-games-card { min-height:0; }
   .profile-games-donut { max-width:190px; }
   .profile-achievements-topbar { align-items:flex-start;flex-direction:column; }
@@ -450,7 +448,7 @@
   .profile-achievements-links .bcp-chip { flex:1;text-align:center; }
   .profile-achievement-metrics { gap:6px; }
   .profile-achievement-metrics .bcp-tile { padding:10px 8px; }
-  .profile-metric-label { font-size:7px;letter-spacing:.06em; }
+  .profile-metric-label {  }
   .achievement-card { min-height:0;padding:13px!important; }
 }
 @media(max-width:380px) {
@@ -461,7 +459,7 @@
   .achievement-progress-fill,.profile-mockup-tab,.profile-overview-links a { transition:none; }
 }
 
-/* Keep refreshed panel spacing ahead of the legacy global profile panel rule. */
+
 .profile-mockup-content .profile-achievements-hero { padding: clamp(20px,3vw,30px) !important; }
 .profile-mockup-content .achievement-card { padding: 16px !important; }
 @media(max-width:760px) {
