@@ -49,6 +49,13 @@ const MODE_ART = {
     glow: 'rgba(245,158,11,.25)',
     mark: '10 PTS',
   },
+  juggernaut: {
+    label: 'HUNTER PROTOCOL',
+    icon: Crown,
+    tint: 'from-lime-500/25 via-slate-900/70 to-slate-950',
+    glow: 'rgba(163,230,53,.25)',
+    mark: '1–4 VS 1',
+  },
   ffa: {
     label: 'LAST GRID STANDING',
     icon: Cpu,
@@ -172,7 +179,7 @@ export default function MatchSetup({ prefs, deckSize, isAuthenticated, onStart, 
         {step === 1 && (
           <section>
             <StepHeader step={1} title="Choose your protocol" subtitle="Select a game mode. Each protocol changes the objective, the pace, and the way the Grid is contested." />
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {PLAYABLE_MODES.map((mode) => {
                 const selected = local.variant === mode.id;
                 const art = MODE_ART[mode.id];
@@ -282,10 +289,10 @@ export default function MatchSetup({ prefs, deckSize, isAuthenticated, onStart, 
                     </div>
                   </div>
                 )}
-                {(local.variant === 'assassins' || local.variant === 'ffa') && (
+                {(local.variant === 'assassins' || local.variant === 'ffa' || local.variant === 'juggernaut') && (
                   <div>
                     <h2 className="mb-3 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Players</h2>
-                    <div className="flex flex-wrap gap-2">{(local.variant === 'ffa' ? [2, 3, 4] : [3, 4, 5, 6]).map((count) => <Choice key={count} selected={local.players === count} onClick={() => setLocal((current) => ({ ...current, players: count }))}>{count} seats</Choice>)}</div>
+                    <div className="flex flex-wrap gap-2">{(local.variant === 'ffa' ? [2, 3, 4] : local.variant === 'juggernaut' ? [1, 2, 3, 4] : [3, 4, 5, 6]).map((count) => <Choice key={count} selected={local.players === count} onClick={() => setLocal((current) => ({ ...current, players: count }))}>{local.variant === 'juggernaut' ? `${count} Hunters` : `${count} seats`}</Choice>)}</div>
                   </div>
                 )}
                 <div className="border-t border-border/70 pt-4">

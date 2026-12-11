@@ -1,6 +1,6 @@
 /** Game modes, board sizes and turn clocks offered by the launch menu. */
 
-export const VARIANTS = ['classic', 'control', 'teams', 'assassins', 'ffa'];
+export const VARIANTS = ['classic', 'control', 'teams', 'assassins', 'ffa', 'juggernaut'];
 
 export const MODES = [
   {
@@ -44,6 +44,14 @@ export const MODES = [
     opponents: ['bot', 'online'],
   },
   {
+    id: 'juggernaut',
+    name: 'Juggernaut',
+    tagline: '1–4 Hunters vs 1',
+    blurb: 'A fortified opponent faces a coordinated Hunter team. Everyone hunts before the Juggernaut responds.',
+    objective: 'Destroy the Juggernaut Home Base. Hunters share a team; the Juggernaut has 60 Home Base Capacity.',
+    opponents: ['bot'],
+  },
+  {
     id: 'spectate',
     name: 'Spectate',
     tagline: 'Watch live',
@@ -57,8 +65,8 @@ export const modeById = (id) => MODES.find((mode) => mode.id === id) || MODES[0]
 
 /** The patch that switches the main menu to a variant, with sensible seats and size. */
 export function prefsForVariant(prefs, variant) {
-  const counts = variant === 'ffa' ? FFA_COUNTS : ASSASSIN_COUNTS;
-  const size = variant === 'teams' || variant === 'assassins' || variant === 'ffa' ? 11 : prefs.size;
+  const counts = variant === 'ffa' ? FFA_COUNTS : variant === 'juggernaut' ? [1, 2, 3, 4] : ASSASSIN_COUNTS;
+  const size = variant === 'teams' || variant === 'assassins' || variant === 'ffa' || variant === 'juggernaut' ? 11 : prefs.size;
   const players = counts.includes(prefs.players) ? prefs.players : 4;
   return { variant, mode: startModeFor(variant, 'bot'), size, players };
 }

@@ -68,6 +68,7 @@ export const isTeams = (state) =>
   state?.variant ? state.variant === 'teams' : sidesOf(state).length === 4;
 /** Assassins gives every seat a team of its own, so all other seats are enemies. */
 export const teamOf = (state, owner) => {
+  if (state?.variant === 'juggernaut') return owner === 'bot' ? 'rose' : 'lime';
   if (state?.variant === 'assassins' || state?.variant === 'ffa') return owner;
   return isTeams(state) ? TEAM_OF[owner] || 'rose' : owner === 'player' ? 'lime' : 'rose';
 };
@@ -303,6 +304,8 @@ export function createGame(setup = {}) {
         : 'classic';
   const mode = MODES.includes(cfg.mode)
     ? cfg.mode
+    : variant === 'juggernaut'
+      ? 'solo'
     : variant === 'teams'
       ? 'teams'
       : variant === 'assassins'
@@ -318,7 +321,9 @@ export function createGame(setup = {}) {
       ? Math.min(6, Math.max(3, cfg.players || 4))
       : variant === 'ffa'
         ? Math.min(4, Math.max(2, cfg.players || 4))
-        : 0;
+        : variant === 'juggernaut'
+          ? Math.min(4, Math.max(1, Number(cfg.players) || 2)) + 1
+          : 0;
   const playerDeckList = cfg.deck && cfg.deck.length ? cfg.deck : DECK_LIST;
   const opponentDeck =
     Array.isArray(cfg.opponentDeck) && cfg.opponentDeck.length ? cfg.opponentDeck : playerDeckList;
@@ -328,7 +333,9 @@ export function createGame(setup = {}) {
       ? TEAM_SIDES
       : variant === 'assassins' || variant === 'ffa'
         ? SIDE_POOL.slice(0, playerCount)
-        : ['player', 'bot'];
+        : variant === 'juggernaut'
+          ? ['player', 'ally', 'foe', 'p5'].slice(0, playerCount - 1).concat('bot')
+          : ['player', 'bot'];
   const defaultBoard = BOARD_SIZES.includes(cfg.size)
     ? cfg.size
     : variant === 'teams' || variant === 'assassins' || variant === 'ffa'
@@ -349,7 +356,7 @@ export function createGame(setup = {}) {
 
   sides.forEach((side) => {
     const spot = spots[side];
-    homes[side] = { owner: side, row: spot.row, col: spot.col, capacity: scenario.home };
+    homes[side] = { owner: side, row: spot.row, col: spot.col, capacity: variant === 'juggernaut' && side === 'bot' ? 60 : variant === 'juggernaut' ? 20 : scenario.home };
 
     const own = cfg.decks && cfg.decks[side] && cfg.decks[side].length ? cfg.decks[side] : null;
     const friendly = side === 'player' || side === 'ally';
@@ -390,7 +397,7 @@ export function createGame(setup = {}) {
     traps: [],
     ai:
       cfg.ai ||
-      (variant === 'assassins' || variant === 'ffa'
+      (variant === 'assassins' || variant === 'ffa' || variant === 'juggernaut'
         ? sides.filter((side) => side !== 'player')
         : variant === 'teams'
           ? mode === 'online'
@@ -421,7 +428,7 @@ export function createGame(setup = {}) {
     fieldStats: Object.fromEntries(sides.map((side) => [side, { unitsDeployed: 0, unitsOverloaded: 0 }])),
     tournamentStats: { kills: Object.fromEntries(sides.map((side) => [side, 0])), eliminationOrder: [], placement: {} },
     scenario: scenarioId,
-    homeCapacity: scenario.home,
+    homeCapacity: variant === 'juggernaut' ? 60 : scenario.home,
     incomeBonus: scenario.incomeBonus,
     winner: null,
     log: [],
@@ -952,6 +959,20 @@ function strike(state, attacker, target) {
         ffaHit(state, attacker.owner, target.owner);
         return;
       }
+      if (state.variant === 'juggernaut' && target.owner === 'bot') {
+        state.winner = attacker.owner;
+        pushLog(state, 'The Juggernaut Home Base has been destroyed. The Hunters win!', 'result');
+        return;
+      }
+      if (state.variant === 'juggernaut' && target.owner !== 'bot') {
+        state.eliminated[target.owner] = true;
+        const hunters = sidesOf(state).filter((side) => side !== 'bot');
+        if (hunters.every((side) => state.eliminated[side] || state.homes[side].capacity <= 0)) {
+          state.winner = 'bot';
+          pushLog(state, 'All Hunters have been eliminated. The Juggernaut wins!', 'result');
+        }
+        return;
+      }
       if (state.variant === 'control') return;
       const team = teamOf(state, target.owner);
       const teamHomes = sidesOf(state).filter((side) => teamOf(state, side) === team);
@@ -1160,7 +1181,8 @@ function beginTurn(state, owner) {
       .map((o) => key(o.row, o.col))
   ).size;
   const bonus = state.incomeBonus || 0;
-  const income = 1 + nodes + generators + capacitors + powerNodes + bonus;
+  const baseIncome = 1 + nodes + generators + capacitors + powerNodes + bonus;
+  const income = state.variant === 'juggernaut' && owner === 'bot' ? baseIncome * 2 : baseIncome;
   state.voltage[owner] += income;
 
   pushLog(
@@ -1198,6 +1220,7 @@ function beginTurn(state, owner) {
   }
 
   drawCard(state, owner);
+  if (state.variant === 'juggernaut' && owner === 'bot') drawCard(state, owner);
 }
 
 function playCard(state, owner, handIndex, row, col, secondRow, secondCol) {
