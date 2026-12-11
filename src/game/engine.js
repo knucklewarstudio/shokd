@@ -334,7 +334,7 @@ export function createGame(setup = {}) {
       : variant === 'assassins' || variant === 'ffa'
         ? SIDE_POOL.slice(0, playerCount)
         : variant === 'juggernaut'
-          ? ['player', 'ally', 'foe', 'p5', 'bot'].slice(0, playerCount)
+          ? ['player', 'ally', 'foe', 'p5'].slice(0, playerCount - 1).concat('bot')
           : ['player', 'bot'];
   const defaultBoard = BOARD_SIZES.includes(cfg.size)
     ? cfg.size
@@ -966,6 +966,11 @@ function strike(state, attacker, target) {
       }
       if (state.variant === 'juggernaut' && target.owner !== 'bot') {
         state.eliminated[target.owner] = true;
+        const hunters = sidesOf(state).filter((side) => side !== 'bot');
+        if (hunters.every((side) => state.eliminated[side] || state.homes[side].capacity <= 0)) {
+          state.winner = 'bot';
+          pushLog(state, 'All Hunters have been eliminated. The Juggernaut wins!', 'result');
+        }
         return;
       }
       if (state.variant === 'control') return;
