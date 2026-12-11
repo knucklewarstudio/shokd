@@ -304,6 +304,8 @@ export function createGame(setup = {}) {
         : 'classic';
   const mode = MODES.includes(cfg.mode)
     ? cfg.mode
+    : variant === 'juggernaut'
+      ? 'solo'
     : variant === 'teams'
       ? 'teams'
       : variant === 'assassins'
@@ -424,7 +426,7 @@ export function createGame(setup = {}) {
     fieldStats: Object.fromEntries(sides.map((side) => [side, { unitsDeployed: 0, unitsOverloaded: 0 }])),
     tournamentStats: { kills: Object.fromEntries(sides.map((side) => [side, 0])), eliminationOrder: [], placement: {} },
     scenario: scenarioId,
-    homeCapacity: scenario.home,
+    homeCapacity: variant === 'juggernaut' ? 60 : scenario.home,
     incomeBonus: scenario.incomeBonus,
     winner: null,
     log: [],
