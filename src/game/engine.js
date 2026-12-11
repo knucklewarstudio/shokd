@@ -321,7 +321,9 @@ export function createGame(setup = {}) {
       ? Math.min(6, Math.max(3, cfg.players || 4))
       : variant === 'ffa'
         ? Math.min(4, Math.max(2, cfg.players || 4))
-        : 0;
+        : variant === 'juggernaut'
+          ? Math.min(4, Math.max(1, Number(cfg.players) || 2)) + 1
+          : 0;
   const playerDeckList = cfg.deck && cfg.deck.length ? cfg.deck : DECK_LIST;
   const opponentDeck =
     Array.isArray(cfg.opponentDeck) && cfg.opponentDeck.length ? cfg.opponentDeck : playerDeckList;
