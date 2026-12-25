@@ -4,7 +4,7 @@ import { ASSASSIN_COUNTS, BOARD_SIZES, FFA_COUNTS, TURN_TIMERS, VARIANTS } from 
 const KEY = 'shokd.match.v2';
 const MODES = ['solo', 'local', 'online', 'teams', 'assassins', 'ffa'];
 const DIFFICULTIES = ['easy', 'normal', 'hard'];
-const PLAYER_COUNTS = [...new Set([...ASSASSIN_COUNTS, ...FFA_COUNTS])].sort((a, b) => a - b);
+const PLAYER_COUNTS = [...new Set([...ASSASSIN_COUNTS, ...FFA_COUNTS, 1])].sort((a, b) => a - b);
 
 export const DEFAULT_PREFS = {
   variant: 'classic',
